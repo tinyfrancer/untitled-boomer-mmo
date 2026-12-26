@@ -45,6 +45,18 @@ find is forfeit: pushing on hurt is always the player's decision and never the o
 - **`sim.ts` knows nothing of drawing**, and `RunView.ts` writes nothing to the sim. The art is to be
   redrawn as one style with Hearth and Harbour; only `art/` and `render2d/` should have to change.
 
+## What there is to come back to
+
+- **Six nights to a class, won in order** (`NIGHTS`, `Kept.nights`). Each adds one thing to the ones
+  before it, and next to nothing else (`NIGHTLY`): six sets of small multipliers stacked is a night
+  nobody can win, which is what the last three were until they were played.
+- **Each night won puts one new thing on the road for that class** (`NIGHT_GEAR`), with a trick nothing
+  else of theirs has. It is offered for the peg on the same card, so it can be tried at once. It is
+  never a bigger number.
+- **The book** (`page/book.ts`) holds everything there is to find, dark until it has been worn, with
+  how many runs it has been in and how many of those were won. The weapons in it hang over the bar.
+- A run carries what was open when it set out (`Run.open`), so winning or loading changes no dice.
+
 ## Dice
 
 `dieFor(run, step, what)` gives a die for one purpose at one step off the run's seed, so a run put
@@ -53,7 +65,7 @@ again. Take a new `what` for a new purpose rather than drawing twice from one.
 
 ## Saves
 
-`page/kept.ts`, under `boomer-run:v1`. It is written on the way into each place and at the end. The
+`page/kept.ts`, under `boomer-run:v1`. A save from before the book is read off its own wall. It is written on the way into each place and at the end. The
 end is saved the moment it happens and not when its card shows, so closing the page is not a way out
 of dying. **The version 2 game's saves are under keys of its own, and nothing here reads, changes or
 removes them.**
@@ -69,7 +81,7 @@ bun tests/run/player.ts 60 2          # on the third night
 bun tests/run/player.ts 60 0 first/wizard
 ```
 
-On the first night a sharp hand should win about three in four, a decent one about half, and somebody's
+On the last night a sharp hand should win about one in three. On the first it should win about three in four, a decent one about half, and somebody's
 first few goes about one in ten, mostly ending in the Cellar. A machine takes five to six minutes over
 a win and never looks about, so a person takes something like twice that. `player.test.ts` holds the
 part that must never stop being true: no run gets stuck, and quick hands do better than slow ones.

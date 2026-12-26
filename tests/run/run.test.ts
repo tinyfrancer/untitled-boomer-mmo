@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { arrive, epitaph, findsAt, goOn, leavings, setOut } from '../../src/run/climb';
+import { NIGHTS, arrive, epitaph, findsAt, goOn, leavings, setOut } from '../../src/run/climb';
 import {
   ARMS,
   FIRST,
+  NIGHT_GEAR,
   SUITS,
+  everyFind,
   findChange,
   findLine,
   findName,
   newHero,
+  opened,
   pickFinds,
   stats,
   wear,
@@ -112,11 +115,14 @@ describe('what is found', () => {
     }
   });
 
-  it('teaches each class six things, two to a button', () => {
+  it('teaches each class seven things, two to a button and one more for a night won', () => {
     for (const classId of CLASS_IDS) {
       for (const slot of ['main', 'power', 'buff'] as const) {
         const taught = LESSON_IDS.filter(
-          (id) => LESSONS[id].classId === classId && LESSONS[id].slot === slot,
+          (id) =>
+            LESSONS[id].classId === classId &&
+            LESSONS[id].slot === slot &&
+            !NIGHT_GEAR[classId].some((thing) => thing.id === id),
         );
         expect(taught).toHaveLength(2);
       }
@@ -131,6 +137,33 @@ describe('what is found', () => {
     expect(hero.hp).toBeLessThanOrEqual(stats(hero).maxHp);
     wear(hero, { kind: 'suit', id: 'studded-set', tier: 0 });
     expect(hero.hp).toBeLessThanOrEqual(stats(hero).maxHp);
+  });
+
+  it('holds back what a night is for until that night is won', () => {
+    for (const classId of CLASS_IDS) {
+      const gear = NIGHT_GEAR[classId];
+      expect(gear).toHaveLength(NIGHTS.length);
+      const hero = newHero(classId);
+      const turnsUp = (won: number): Set<string> => {
+        const ids = new Set<string>();
+        for (const kind of ['arms', 'suit', 'lesson'] as FindKind[])
+          for (let seed = 1; seed < 80; seed += 1)
+            for (const find of pickFinds(hero, kind, 3, 6, seeded(seed), opened(classId, won)))
+              if (find.kind !== 'mend') ids.add(find.id);
+        return ids;
+      };
+      for (const won of [0, 2, NIGHTS.length]) {
+        const ids = turnsUp(won);
+        gear.forEach(({ id }, night) => expect(ids.has(id)).toBe(night < won));
+      }
+    }
+  });
+
+  it('has one name in the book for each thing, and no two things under it', () => {
+    const all = CLASS_IDS.flatMap(everyFind);
+    expect(new Set(all.map(({ id }) => id)).size).toBe(all.length);
+    for (const classId of CLASS_IDS)
+      expect(new Set(everyFind(classId).map(findName)).size).toBe(everyFind(classId).length);
   });
 
   it('says what a thing would change', () => {

@@ -2,8 +2,17 @@ import type { ClassId } from '../types/ids';
 import type { FixedFoe, Layout } from './layouts';
 import { PLACES, layOut } from './layouts';
 import type { FoeKind } from './foes';
-import { HEALS, newHero, pickFinds, stats, ARMS, SUITS, type Find } from './gear';
-import type { LessonId } from './kit';
+import {
+  ARMS,
+  HEALS,
+  newHero,
+  opened,
+  pickFinds,
+  stats,
+  wearing,
+  type Find,
+  type Thing,
+} from './gear';
 import {
   BARROW_STEP,
   CELLAR_STEP,
@@ -29,15 +38,22 @@ import { Sim } from './sim';
 /** What each night adds to the one before it. The first is the game as it comes. */
 export const NIGHTS = [
   'The first night',
-  'One more of them everywhere',
+  'One more of them in every fight',
   'The red fills quicker',
   'You carry one heal fewer',
-  'Nobody gets their breath back',
-  'A skull on every signpost',
+  'You get half your breath back between fights',
+  'A skull on every signpost, and a heal on each',
 ] as const;
 export const LAST_NIGHT = NIGHTS.length - 1;
 
-export function setOut(classId: ClassId, seed: number, night: number, left: Find | null): Run {
+/** `won` is how many nights the class has behind it, which is what is out there to be found. */
+export function setOut(
+  classId: ClassId,
+  seed: number,
+  night: number,
+  left: Find | null,
+  won = 0,
+): Run {
   const stop = firstStop(seed);
   const hero = newHero(classId, left);
   if (night >= 3) hero.heals = Math.min(hero.heals, HEALS - 1);
@@ -53,6 +69,8 @@ export function setOut(classId: ClassId, seed: number, night: number, left: Find
     felled: 0,
     dodged: 0,
     caught: 0,
+    open: opened(classId, won),
+    worn: [],
   };
 }
 
@@ -81,13 +99,13 @@ export function findsAt(run: Run): Find[] {
   const tier = tierAt(stop);
   if (stop.step === CELLAR_STEP)
     return [
-      ...pickFinds(hero, 'arms', 1, tier + 1, rng, 'hollis'),
-      ...pickFinds(hero, 'suit', 1, tier + 1, rng),
-      ...pickFinds(hero, 'lesson', 1, tier, rng),
+      ...pickFinds(hero, 'arms', 1, tier + 1, rng, run.open, 'hollis'),
+      ...pickFinds(hero, 'suit', 1, tier + 1, rng, run.open),
+      ...pickFinds(hero, 'lesson', 1, tier, rng, run.open),
     ];
-  if (stop.step === REST_STEP) return pickFinds(hero, 'lesson', 2, tier, rng);
+  if (stop.step === REST_STEP) return pickFinds(hero, 'lesson', 2, tier, rng, run.open);
   if (!stop.find) return [];
-  return pickFinds(hero, stop.find, stop.hard ? 3 : 2, tier, rng);
+  return pickFinds(hero, stop.find, stop.hard ? 3 : 2, tier, rng, run.open);
 }
 
 /** Stands the hero in the place the run has got to. */
@@ -111,6 +129,7 @@ export function arrive(run: Run): { sim: Sim; layout: Layout; ways: Stop[] } {
     fixed: dungeon,
     finds: findsAt(run),
     peaceful: rest,
+    flask: run.night === LAST_NIGHT && stop.hard,
     last: stop.step === STEPS - 1,
   });
   return { sim, layout, ways: waysOn(run) };
@@ -166,13 +185,4 @@ export function epitaph(run: Run, sim: Sim, day: number): Plaque {
  * What can be left for whoever goes next: its trick and none of its numbers, so
  * a run begins with an idea in hand rather than a head start.
  */
-export function leavings(run: Run): Find[] {
-  const { hero } = run;
-  const things: Find[] = [];
-  if (ARMS[hero.arms.id].trick !== 'none') things.push({ kind: 'arms', id: hero.arms.id, tier: 0 });
-  if (SUITS[hero.suit.id].trick !== 'none')
-    things.push({ kind: 'suit', id: hero.suit.id, tier: 0 });
-  const taught = Object.values(hero.lessons).filter((id): id is LessonId => id !== undefined);
-  for (const id of taught) things.push({ kind: 'lesson', id, tier: 0 });
-  return things;
-}
+export const leavings = (run: Run): Thing[] => wearing(run.hero);

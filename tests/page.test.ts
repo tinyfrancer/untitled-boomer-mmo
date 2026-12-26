@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { KEY, fresh, load, save } from '../src/page/kept';
-import { setOut } from '../src/run/climb';
+import { KEY, fresh, load, save, wear, win } from '../src/page/kept';
+import { LAST_NIGHT, setOut } from '../src/run/climb';
 
 describe('what is kept', () => {
   beforeEach(() => localStorage.clear());
@@ -18,6 +18,62 @@ describe('what is kept', () => {
     expect(load()).toEqual(fresh());
     localStorage.setItem(KEY, '{"v":7}');
     expect(load()).toEqual(fresh());
+  });
+
+  it('reads what it can of a save from before the book off its wall', () => {
+    const line = {
+      where: 'The Sunken Barrow',
+      by: '',
+      step: 8,
+      ms: 5e5,
+      felled: 60,
+      day: 1,
+    };
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        v: 1,
+        runs: 4,
+        wins: 1,
+        open: 1,
+        night: 1,
+        wall: [
+          { ...line, classId: 'warrior', won: true, night: 0, arms: 'Felling Axe' },
+          { ...line, classId: 'ranger', won: false, night: 1, arms: 'Shortbow' },
+        ],
+        left: { warrior: { kind: 'suit', id: 'iron-plate', tier: 0 } },
+      }),
+    );
+    const kept = load();
+    expect(kept.runs).toBe(4);
+    expect(kept.nights).toEqual({ warrior: 1, wizard: 0, ranger: 0 });
+    expect(kept.pick.warrior).toBe(1);
+    expect(kept.book).toEqual({
+      'felling-axe': { used: 1, won: 1 },
+      'iron-plate': { used: 1, won: 0 },
+    });
+    expect(kept).not.toHaveProperty('open');
+    save(kept);
+    expect(load()).toEqual(kept);
+  });
+
+  it('writes a thing down once a run, and says it is new', () => {
+    const kept = fresh();
+    const run = setOut('warrior', 1, 0, null);
+    wear(kept, run, 'felling-axe');
+    wear(kept, run, 'felling-axe');
+    expect(kept.book['felling-axe']).toEqual({ used: 1, won: 0 });
+    expect(kept.unread).toEqual(['felling-axe']);
+  });
+
+  it('opens the next night for whoever won, and nobody else, up to the last', () => {
+    const kept = fresh();
+    expect(win(kept, 'wizard', 0)).toBe(true);
+    expect(kept.nights).toEqual({ warrior: 0, wizard: 1, ranger: 0 });
+    expect(win(kept, 'wizard', 0)).toBe(false);
+    expect(win(kept, 'wizard', LAST_NIGHT)).toBe(true);
+    expect(kept.nights.wizard).toBe(LAST_NIGHT + 1);
+    expect(kept.pick.wizard).toBe(LAST_NIGHT);
   });
 
   it("never touches the old game's saves", () => {

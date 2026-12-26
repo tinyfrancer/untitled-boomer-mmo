@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { BLOCKING_TILES } from '../../src/data/tiles';
 import { SPRITES } from '../../src/art/index';
 import { PLACES, layOut, type PlaceId } from '../../src/run/layouts';
-import { REGIONS } from '../../src/run/road';
+import { newHero, pickFinds } from '../../src/run/gear';
+import { REGIONS, seeded } from '../../src/run/road';
+import { Sim } from '../../src/run/sim';
 import { SECRET_IDS } from '../../src/run/words';
 import { isBlocked, type CollisionWorld } from '../../src/systems/CollisionSystem';
 
@@ -58,6 +60,27 @@ describe.each(ids)('%s', (id) => {
       expect(reaches(foe), `${foe.mark} at ${foe.x},${foe.y}`).toBe(true);
     for (const at of layout.sacks) expect(reaches(at)).toBe(true);
     expect(reaches(layout.find)).toBe(true);
+  });
+
+  it('has room to lay three things out where each can be walked up to', () => {
+    if (!ROAD.has(id)) return;
+    const hero = newHero('warrior');
+    const finds = pickFinds(hero, 'arms', 3, 3, seeded(1));
+    const sim = new Sim({
+      layout: layOut(PLACES[id]),
+      hero,
+      depth: 0,
+      night: 0,
+      rng: seeded(1),
+      lots: [],
+      finds,
+      peaceful: true,
+    });
+    expect(sim.finds).toHaveLength(3);
+    for (const spot of sim.finds) {
+      expect(reaches(spot), `${spot.x},${spot.y}`).toBe(true);
+      expect(isBlocked(sim.world, { ...spot, halfWidth: 20, halfHeight: 18 })).toBe(false);
+    }
   });
 
   it('draws only what there is a sprite for', () => {

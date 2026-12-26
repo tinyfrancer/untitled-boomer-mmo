@@ -603,6 +603,116 @@ body:not(.playing) :is(.pads, .hp, .boss, .stop, .road) {
   color: var(--gold);
 }
 
+/* The book and the nights: a shelf of small things to press, and what the one
+   pressed is, in a space that keeps its size so nothing under it moves. */
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  background: var(--ink);
+  border: 3px solid var(--ink);
+  border-image: var(--slot) 3 fill / 3px stretch;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.cell.dark .art,
+.unknown {
+  filter: brightness(0) invert(1) opacity(0.2);
+}
+.cell.shut .art {
+  opacity: 0.45;
+}
+.cell.won::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--gold);
+}
+.cell.on {
+  outline: 2px solid var(--bone);
+  outline-offset: 0;
+}
+.cell.new::after,
+.small.new::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  width: 8px;
+  height: 8px;
+  background: var(--gold);
+  border: 2px solid var(--ink);
+  box-sizing: content-box;
+}
+.small.new {
+  position: relative;
+}
+.entry {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-height: 90px;
+  margin-bottom: 8px;
+}
+.entry span {
+  color: var(--dim);
+  text-wrap: pretty;
+}
+.entry em {
+  color: var(--gold);
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.tab {
+  display: grid;
+  gap: 0;
+  height: 50px;
+  align-content: center;
+  background: var(--stone-dark);
+  border: 3px solid var(--ink);
+  border-image: var(--button-off) 3 fill / 3px stretch;
+  color: var(--dim);
+}
+.tab.on {
+  border-image-source: var(--button-armed);
+  color: var(--bone);
+}
+.tab span {
+  color: var(--dim);
+  line-height: 18px;
+}
+.nights {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.nights .cell.shut {
+  color: #6e6a73;
+}
+.nights .cell.won {
+  color: var(--gold);
+}
+.nights .cell.on {
+  border-image-source: var(--button-armed);
+  outline: 0;
+}
+.nights .cell.read {
+  outline: 2px solid var(--bone);
+}
+.card.night .entry {
+  min-height: 46px;
+}
+
 /* Dark, with a name on it, while the next place is built. */
 .curtain {
   position: absolute;
@@ -683,12 +793,47 @@ body:not(.playing) :is(.pads, .hp, .boss, .stop, .road) {
     grid-template-columns: auto 1fr auto 1fr;
     margin-bottom: 6px;
   }
-  .go {
+  .go,
+  .go.quiet {
+    display: inline-block;
+    width: calc(50% - 4px);
     height: 42px;
+    margin: 0;
+    vertical-align: top;
+  }
+  .go + .go {
+    margin-left: 8px;
+  }
+  .go + .go + .go {
+    margin: 8px 0 0;
+  }
+  .go:only-of-type,
+  .go + .go + .go {
+    width: 100%;
+  }
+  .peg-line {
+    min-height: 22px;
   }
   .foot {
     bottom: calc(8px + var(--b));
     gap: 6px;
+  }
+  .shelf {
+    grid-template-columns: repeat(10, 1fr);
+    margin-bottom: 6px;
+  }
+  .tabs {
+    margin-bottom: 6px;
+  }
+  .tab {
+    height: 30px;
+    grid-auto-flow: column;
+    gap: 10px;
+    justify-content: center;
+  }
+  .entry {
+    min-height: 70px;
+    margin-bottom: 4px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

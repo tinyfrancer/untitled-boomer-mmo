@@ -8,7 +8,7 @@ import {
 } from '../systems/CollisionSystem';
 import type { Point } from '../systems/MovementSystem';
 import { Chase } from '../world/Chase';
-import { FOES, scale, type FoeKind, type FoeRow } from './foes';
+import { FOES, NIGHTLY, scale, type FoeKind, type FoeRow } from './foes';
 import {
   ARMS,
   SUITS,
@@ -78,6 +78,8 @@ export class Foe {
   lostNerve = false;
   /** Behind his door still: nothing thrown from the far side of it counts. */
   guarded = false;
+  /** Blows it has had from you. */
+  marks = 0;
   slowMs = 0;
   burnMs = 0;
   burnOf = 0;
@@ -184,6 +186,9 @@ export const TUNE = {
   slipMs: 650,
   exitHalf: { x: 96, y: 40 },
   takeReach: 74,
+  /** What each blow on the same one adds to the next, and how many count. */
+  mounts: 0.07,
+  mountsTo: 8,
   /** What a cleared place gives back, as a share of your health. */
   clearMends: 0.12,
 } as const;
@@ -205,6 +210,8 @@ export interface SimOptions {
   finds: Find[];
   /** Where nobody is trying to kill you. */
   peaceful?: boolean;
+  /** Whether whoever is here had a heal on them. */
+  flask?: boolean;
   /** Whether its fall is the end of the run. */
   last?: boolean;
 }
@@ -350,7 +357,12 @@ export class Sim {
     const foe = new Foe(
       kind,
       at,
-      FOES[kind].hp * (FOES[kind].boss ? 1 + this.night * 0.12 : this.scaled.hp),
+      FOES[kind].hp *
+        (FOES[kind].boss
+          ? this.night === 5
+            ? NIGHTLY.lastBoss
+            : 1 + this.night * NIGHTLY.hp
+          : this.scaled.hp),
       lot,
       keeper,
       spare,
@@ -404,7 +416,11 @@ export class Sim {
     this.dangers = this.dangers.filter((danger) => danger.keg);
     this.finds = this.layFinds(this.boss ? this.boss : this.layout.find);
     if (this.options.peaceful) return;
-    if (this.night < 4) this.mend(this.player.stats.maxHp * TUNE.clearMends);
+    this.mend(this.player.stats.maxHp * TUNE.clearMends * (this.night < 4 ? 1 : 0.5));
+    if (this.options.flask) {
+      this.hero.heals += 1;
+      this.say(this.player, `Found: +1 ${KIT[this.hero.classId].skills.heal.name}`, 'reward');
+    }
     this.events.push({ kind: 'clear' });
   }
 
@@ -419,7 +435,8 @@ export class Sim {
       }));
     const clear = (spot: Point): boolean =>
       !isBlocked(this.world, { x: spot.x, y: spot.y, halfWidth: 30, halfHeight: 24 });
-    for (const from of this.boss ? [at, this.boss.home] : [at]) {
+    const near = [0, 64, -64, 128, -128].map((down) => ({ x: at.x, y: at.y + down }));
+    for (const from of this.boss ? [...near, this.boss.home] : near) {
       for (const gap of [104, 76]) {
         for (const shift of [0, 40, -40, 80, -80, 130, -130]) {
           const tried = spots(from, gap, shift);
@@ -713,6 +730,9 @@ export class Sim {
     if (open) times *= p.arms === 'patient' ? 2 : TUNE.openTakes;
     else if (foe.row.shell) times *= foe.row.shell;
     if (p.arms === 'cruel') times *= 1 + 0.7 * (1 - this.hero.hp / p.stats.maxHp);
+    if (p.arms === 'sudden' && foe.marks === 0) times *= 3;
+    if (p.arms === 'mounting') times *= 1 + TUNE.mounts * Math.min(TUNE.mountsTo, foe.marks);
+    foe.marks += 1;
     if (p.primed) {
       times *= 2;
       p.primed = false;
@@ -759,8 +779,13 @@ export class Sim {
     this.dangers = this.dangers.filter((danger) => danger.by !== foe || danger.keg);
     this.events.push({ kind: 'death', foe, at: { x: foe.x, y: foe.y } });
     if (this.target === foe) this.target = null;
-    if (this.player.arms === 'thirsty') this.mend(5);
-    if (foe !== this.boss) return;
+    const p = this.player;
+    if (p.arms === 'thirsty') this.mend(5);
+    if (p.suit === 'eager') this.hurry(1000);
+    if (foe !== this.boss) {
+      if (p.arms === 'bursting') this.blast(foe);
+      return;
+    }
     // Whoever is left has nobody to be afraid of.
     for (const other of this.foes) {
       if (!other.alive || other.spare) continue;
@@ -774,6 +799,19 @@ export class Sim {
       this.bar(false);
       this.events.push({ kind: 'seal', shut: false });
     }
+  }
+
+  /** Whoever was near one that burst. One of them may go the same way. */
+  private blast(from: Foe): void {
+    this.events.push({ kind: 'burst', at: { x: from.x, y: from.y }, r: 110, cold: false });
+    for (const foe of this.foes)
+      if (foe !== from && foe.reachable && foe.state !== 'rest' && dist(foe, from) < 110 + foe.half)
+        this.take(foe, Math.round(this.player.stats.power * 1.1), true, false);
+  }
+
+  /** Every button but the heal, this much nearer to ready. */
+  private hurry(ms: number): void {
+    for (const slot of SLOTS) if (slot !== 'heal') this.player.readyAt[slot] -= ms;
   }
 
   private mend(amount: number): void {
@@ -1583,7 +1621,8 @@ export class Sim {
     p.dodged += times;
     this.events.push({ kind: 'missed', at: { x: p.x, y: p.y } });
     if (p.suit === 'nimble') p.primed = true;
-    if (p.suit === 'ready') for (const slot of SLOTS) if (slot !== 'heal') p.readyAt[slot] -= 1300;
+    if (p.suit === 'ready') this.hurry(1300);
+    if (p.suit === 'wary') this.mend(4);
   }
 
   /** Ground you have set alight. */

@@ -217,8 +217,15 @@ export function playPlace(
   return sim.over ? 'over' : 'stuck';
 }
 
-export function playRun(classId: ClassId, hand: Hand, seed: number, night = 0): Report {
-  const run = setOut(classId, seed, night, null);
+export function playRun(
+  classId: ClassId,
+  hand: Hand,
+  seed: number,
+  night = 0,
+  won = night,
+  left: Find | null = null,
+): Report {
+  const run = setOut(classId, seed, night, left, won);
   const rng = seeded(seed * 31 + 7);
   const report: Report = {
     won: false,

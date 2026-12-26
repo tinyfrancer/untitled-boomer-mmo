@@ -67,6 +67,8 @@ export interface Choice {
 }
 export interface Card {
   title: string;
+  /** What it is laid out as, where that isn't a column of words. */
+  kind?: string;
   /** Pairs, a name and a value. */
   lines?: readonly (readonly [string, string])[];
   body?: readonly HTMLElement[];
@@ -310,7 +312,7 @@ export class Hud {
       rows.push(button);
     }
     this.card.replaceChildren(...rows);
-    this.card.classList.add('up');
+    this.card.className = `card up ${card.kind ?? ''}`;
     document.body.classList.add('carded');
   }
   shut(): void {

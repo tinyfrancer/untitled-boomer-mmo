@@ -288,6 +288,12 @@ export const LESSONS = {
     cooldownMs: 13000,
     effect: { kind: 'shield', amount: 40, ms: 7000 },
   }),
+  charge: lesson('warrior', 'buff', 'Fury carries you forward behind your shield.', {
+    name: 'Charge',
+    tag: 'Charge',
+    cooldownMs: 9000,
+    effect: { kind: 'dash', length: 220, hasteMs: 2500, shield: 18 },
+  }),
   'three-fires': lesson('wizard', 'main', 'Fire goes out to the three nearest.', {
     name: 'Three Fires',
     tag: 'Fires',
@@ -323,6 +329,12 @@ export const LESSONS = {
     tag: 'Flare',
     effect: { kind: 'shield', amount: 28, ms: 5000, bursts: 3 },
   }),
+  quicken: lesson('wizard', 'buff', 'Shield becomes haste, and you cast while you walk.', {
+    name: 'Quicken',
+    tag: 'Quicken',
+    cooldownMs: 16000,
+    effect: { kind: 'haste', ms: 5500, loose: true },
+  }),
   'split-shot': lesson('ranger', 'main', 'Aim looses at the three nearest.', {
     name: 'Split Shot',
     tag: 'Split',
@@ -345,6 +357,12 @@ export const LESSONS = {
     name: 'Pinning Shot',
     tag: 'Pin',
     effect: { kind: 'strike', times: 2.8, pierces: true, opens: 2000 },
+  }),
+  'fire-rain': lesson('ranger', 'power', 'Pierce comes down burning, and the ground stays lit.', {
+    name: 'Fire Rain',
+    tag: 'Rain',
+    castMs: 350,
+    effect: { kind: 'strike', times: 2.2, splash: 130, burns: 4500 },
   }),
   roll: lesson('ranger', 'buff', 'Rapid becomes a roll the way you are walking.', {
     name: 'Roll',

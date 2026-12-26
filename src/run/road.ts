@@ -1,5 +1,5 @@
 import type { FoeKind } from './foes';
-import type { FindKind, Hero } from './gear';
+import type { FindKind, Hero, ThingId } from './gear';
 import type { PlaceId } from './layouts';
 
 /**
@@ -216,6 +216,10 @@ export interface Run {
   felled: number;
   dodged: number;
   caught: number;
+  /** What nights won before it set out had put on the road, so the dice deal the same twice. */
+  open: ThingId[];
+  /** Everything worn so far, for the book. */
+  worn: ThingId[];
 }
 
 export function seeded(seed: number): () => number {
@@ -296,6 +300,11 @@ export function comers(stop: Stop, night: number): FoeKind[][] {
   const region = REGIONS[stop.region];
   const along = stop.step < CELLAR_STEP ? stop.step : stop.step - REST_STEP - 1;
   const set = stop.hard && region.big ? region.big : (region.fights[along] ?? []);
-  // From the second night there is one more in every lot but the first.
-  return set.map((lot, i) => (night >= 1 && i > 0 ? [...lot, lot[lot.length - 1]!] : [...lot]));
+  // From the second night there is one more in the last lot of them. A
+  // skull is more enough, until the last night.
+  return set.map((lot, i) =>
+    night >= 1 && (!stop.hard || night === 5) && i === set.length - 1
+      ? [...lot, lot[lot.length - 1]!]
+      : [...lot],
+  );
 }

@@ -26,4 +26,14 @@ describe('a whole run', () => {
       expect(run.ms).toBeLessThan(9 * 60_000);
     }
   }, 60_000);
+
+  it('can be won on the last night by quick hands, though not often', () => {
+    const last = CLASS_IDS.flatMap((classId) =>
+      seeds.concat(7, 8, 9, 10).map((seed) => playRun(classId, HANDS.sharp, seed, 5)),
+    );
+    expect(last.map(({ stuck }) => stuck).filter(Boolean)).toEqual([]);
+    const won = last.filter((run) => run.won).length;
+    expect(won).toBeGreaterThan(2);
+    expect(won).toBeLessThan(last.length * 0.7);
+  }, 60_000);
 });

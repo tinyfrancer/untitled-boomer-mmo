@@ -2,19 +2,20 @@ import { SoundBoard } from './audio/SoundBoard';
 import type { CueId } from './audio/cues';
 import { Hud, el, findIcon, type Card } from './page/hud';
 import { Stick } from './page/input';
-import { load, save } from './page/kept';
+import { ALL, bookCard, found, nightCard, racks } from './page/book';
+import { load, save, wear, win } from './page/kept';
 import { RunView, type Scene, type Waiting } from './render2d/RunView';
+import { NIGHTS, arrive, epitaph, goOn, leavings, setOut, type Plaque } from './run/climb';
 import {
-  NIGHTS,
-  LAST_NIGHT,
-  arrive,
-  epitaph,
-  goOn,
-  leavings,
-  setOut,
-  type Plaque,
-} from './run/climb';
-import { findLine, findName, newHero, type Find, type Hero } from './run/gear';
+  NIGHT_GEAR,
+  everyFind,
+  findLine,
+  findName,
+  newHero,
+  wearing,
+  type Find,
+  type Hero,
+} from './run/gear';
 import { CLASS_IDS, KIT, type LessonId, type SkillSlot } from './run/kit';
 import { PLACES, layOut, type Layout } from './run/layouts';
 import {
@@ -57,6 +58,7 @@ let run: Run | null = null;
 let layout: Layout = layOut(PLACES.inn);
 let ways: Stop[] = [];
 let waiting: Waiting[] = [];
+let hung: Scene['racks'] = [];
 let queued: { slot: SkillSlot; until: number } | null = null;
 let paused = false;
 let busy = false;
@@ -111,7 +113,9 @@ function inn(): void {
     x: x + (i - 1) * 132,
     y: y - 20,
     hero: newHero(id, kept.left[id] ?? null),
+    won: kept.nights[id],
   }));
+  hung = racks(kept);
   view.enter(layout, 'open', 0.28, layout.start);
   sound.enter('open');
   hud.playing(null);
@@ -122,26 +126,54 @@ function inn(): void {
 
 function innFoot(): void {
   const nodes: HTMLElement[] = [el('p', '', 'Tap whoever goes. They get one life.')];
+  if (kept.runs === 0) return hud.footer(...nodes);
   const row = el('div', 'row');
-  if (kept.wall.length > 0) row.append(small('The wall', wall));
-  if (kept.open > 0) {
-    row.append(
-      small(`Night ${kept.night + 1}`, () => {
-        kept.night = (kept.night + 1) % (kept.open + 1);
-        save(kept);
-        innFoot();
-      }),
-    );
-    nodes.unshift(
-      el(
-        'p',
-        'soft',
-        kept.night === 0 ? 'The road as it was the first time.' : `${NIGHTS[kept.night]}.`,
-      ),
-    );
-  }
-  if (row.childElementCount > 0) nodes.push(row);
+  const book = small(`Book ${found(kept)}/${ALL}`, () => openBook());
+  book.classList.toggle('new', kept.unread.length > 0);
+  row.append(book, small('The wall', wall));
+  nodes.push(row);
   hud.footer(...nodes);
+}
+
+/** The book, at the page of whoever has something new in it. */
+function openBook(classId?: ClassId): void {
+  const newest = CLASS_IDS.find((id) => everyFind(id).some((one) => kept.unread.includes(one.id)));
+  const page = classId ?? newest ?? kept.wall.at(-1)?.classId ?? 'warrior';
+  hud.show(
+    bookCard(kept, page, {
+      turn: (to) => {
+        play('step');
+        openBook(to);
+      },
+      tick: () => play('step'),
+      back: () => {
+        hud.shut();
+        innFoot();
+      },
+    }),
+  );
+  // Read once it has been turned to.
+  const here = new Set<string>(everyFind(page).map(({ id }) => id));
+  kept.unread = kept.unread.filter((id) => !here.has(id));
+  save(kept);
+}
+
+/** Which night they go out on, once there is more to it than going. */
+function choose(id: ClassId): void {
+  hud.show(
+    nightCard(kept, id, {
+      tick: () => play('step'),
+      go: () => {
+        save(kept);
+        hud.shut();
+        getUp(id);
+      },
+      back: () => {
+        save(kept);
+        hud.shut();
+      },
+    }),
+  );
 }
 
 function small(label: string, does: () => void): HTMLElement {
@@ -210,7 +242,9 @@ function out(id: ClassId): void {
   const left = kept.left[id] ?? null;
   delete kept.left[id];
   kept.runs += 1;
-  run = setOut(id, (Math.random() * 2 ** 32) >>> 0, kept.night, left);
+  const won = kept.nights[id];
+  run = setOut(id, (Math.random() * 2 ** 32) >>> 0, Math.min(kept.pick[id], won), left, won);
+  for (const thing of wearing(run.hero)) wear(kept, run, thing.id);
   go();
 }
 
@@ -285,7 +319,10 @@ function tap(at: Point): void {
     const near = waiting
       .map((one) => ({ one, off: Math.hypot(one.x - spot.x, (one.y - 34 - spot.y) * 0.6) }))
       .sort((a, b) => a.off - b.off)[0];
-    if (near && near.off < 76) return getUp(near.one.hero.classId);
+    if (near && near.off < 76) {
+      const id = near.one.hero.classId;
+      return kept.runs === 0 ? getUp(id) : choose(id);
+    }
     const person = layout.people
       .map((one) => ({ one, off: dist({ x: one.x, y: one.y - 40 }, spot) }))
       .sort((a, b) => a.off - b.off)[0];
@@ -318,7 +355,8 @@ function press(slot: SkillSlot): void {
   if (!sim || sim.over || paused || busy) return;
   if (slot === 'main') {
     if (sim.underfoot && sim.quiet) {
-      sim.takeFind();
+      const find = sim.takeFind();
+      if (find && find.kind !== 'mend' && run) wear(kept, run, find.id);
       hud.dress(sim);
       learn('take');
       return;
@@ -613,6 +651,8 @@ function lookAbout(now: Sim): void {
   wick(SECRETS[secret.id].line);
 }
 
+const lower = (line: string): string => line[0]!.toLowerCase() + line.slice(1);
+
 function time(ms: number): string {
   const s = Math.round(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -627,16 +667,23 @@ function ended(over: Sim, was: Run): void {
   kept.wall.push(stone);
   kept.last = stone.won ? 'won' : 'fell';
   kept.run = null;
-  let opened = '';
+  let told = '';
+  const things: Find[] = leavings(was);
   if (stone.won) {
     kept.wins += 1;
-    if (was.night === kept.open && kept.open < LAST_NIGHT) {
-      kept.open += 1;
-      kept.night = kept.open;
-      opened = `A harder night is open: ${NIGHTS[kept.open]!.toLowerCase()}.`;
+    for (const { id } of wearing(was.hero)) kept.book[id]!.won += 1;
+    if (win(kept, classId, was.night)) {
+      // What the night was for goes on the peg first, so it can be tried at once.
+      const prize = NIGHT_GEAR[classId][was.night]!;
+      things.unshift(prize);
+      const next = was.night + 1;
+      told = `Night ${next} is won, and there's a new ${prize.kind === 'arms' ? 'weapon' : prize.kind} on the road. ${
+        next < NIGHTS.length
+          ? `Night ${next + 1}: ${lower(NIGHTS[next]!)}.`
+          : `That's every night a ${KIT[classId].name.toLowerCase()} has.`
+      }`;
     }
   }
-  const things = leavings(was);
   let chosen = 0;
   const leave = (): void => {
     const thing = things[chosen];
@@ -691,9 +738,13 @@ function ended(over: Sim, was: Run): void {
       ...(met ? [['The king', met] as const] : []),
       ['Put down', String(stone.felled)],
       ['Stepped clear', `${was.dodged} of ${was.dodged + was.caught}`],
+      [
+        'The book',
+        `${found(kept)} of ${ALL}${kept.unread.length ? `, ${kept.unread.length} new` : ''}`,
+      ],
     ],
     note:
-      opened ||
+      told ||
       (stone.step > furthest && before.length > 0
         ? `Further than any ${KIT[classId].name.toLowerCase()} yet.`
         : ''),
@@ -728,7 +779,13 @@ function advance(ms: number): void {
 }
 
 function scene(): Scene {
-  return { sim, ways, waiting, asking: mode === 'inn' ? null : company() };
+  return {
+    sim,
+    ways,
+    waiting,
+    racks: mode === 'road' ? [] : hung,
+    asking: mode === 'inn' ? null : company(),
+  };
 }
 
 function step(ms: number): void {
@@ -801,7 +858,7 @@ const desk = {
     to: Partial<Stop> & Pick<Stop, 'step' | 'region' | 'place'>,
     dress?: (hero: Hero) => void,
   ): void {
-    run = setOut(id, 7, kept.night, null);
+    run = setOut(id, 7, 0, null, kept.nights[id]);
     run.stop = { hard: false, find: 'arms', ...to };
     run.been = [to.place];
     dress?.(run.hero);

@@ -665,12 +665,18 @@ export const FOES: Record<FoeKind, FoeRow> = {
   },
 };
 
+/**
+ * What a night adds besides the one thing it says it does. Next to nothing: six of
+ * them stack, and a last night nobody can win is not a last night.
+ */
+export const NIGHTLY = { hp: 0.02, power: 0.015, haste: 0.94, lastBoss: 1.25 } as const;
+
 /** How much more there is to things, and how much harder they hit, by depth and by night. */
 export function scale(depth: number, night: number): { hp: number; power: number; haste: number } {
   return {
-    hp: (1 + depth * 0.11) * (1 + night * 0.12),
-    power: (0.84 + depth * 0.07) * (1 + night * 0.09),
+    hp: (1 + depth * 0.11) * (1 + night * NIGHTLY.hp),
+    power: (0.84 + depth * 0.07) * (1 + night * NIGHTLY.power),
     // From the third night the red fills quicker.
-    haste: night >= 2 ? Math.max(0.78, 1 - (night - 1) * 0.055) : 1,
+    haste: night >= 2 ? NIGHTLY.haste : 1,
   };
 }

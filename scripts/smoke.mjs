@@ -146,9 +146,34 @@ check(
   await page.evaluate(() => window.boomer.kept.wall.at(-1)?.won === true),
   'and a line on the wall',
 );
+check(
+  await page.evaluate(() => {
+    const { nights, book } = window.boomer.kept;
+    return nights.warrior === 1 && Object.values(book).some((entry) => entry.won > 0);
+  }),
+  'a night won and a page of the book',
+);
 await page.getByText('Go again').click();
 await page.waitForTimeout(900);
 check((await step()) === 0, 'and starts again from it');
+
+// --- What there is to come back to ---------------------------------------------
+await page.evaluate(() => window.boomer.inn());
+await page.locator('.foot .small').first().click();
+await page.locator('.tab').nth(2).click();
+await page.locator('.cell').nth(3).click();
+await page.screenshot({ path: `${OUT}/book.png` });
+check(await page.locator('.entry b').isVisible(), 'the book opens and says what a thing is');
+await page.getByText('Back').click();
+await page.touchscreen.tap(107, 385);
+check(await page.getByText('Night 2').isVisible(), 'a class shows the night it is on');
+await page.locator('.cell').nth(0).click();
+await page.getByText('Go out').click();
+await pass(100);
+check(
+  await page.evaluate(() => window.boomer.sim !== null && window.boomer.kept.pick.warrior === 0),
+  'and goes out on the one picked',
+);
 
 await browser.close();
 if (wrong.length > 0) {

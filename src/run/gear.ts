@@ -33,6 +33,7 @@ import {
   ROUND_SHIELD,
   RUSTY_SWORD,
   SHORT_BOW,
+  SICKLE,
 } from '../art/sprites/weapons';
 import type { ClassId } from '../types/ids';
 import type { Wield } from '../art/wardrobe';
@@ -63,6 +64,9 @@ export const ARMS_TRICKS = {
   splitting: 'Every blow catches whoever stands beside them.',
   patient: 'Hits twice as hard while they are off balance.',
   cruel: 'Hits harder the more you are hurt.',
+  bursting: 'Whoever you put down bursts, and hurts whoever is near.',
+  mounting: 'Every blow on the same one lands harder than the last.',
+  sudden: 'Your first blow on anybody lands three times as hard.',
 } as const;
 export type ArmsTrick = keyof typeof ARMS_TRICKS;
 
@@ -76,6 +80,8 @@ export const SUIT_TRICKS = {
   stubborn: 'Once, the blow that should end you leaves you standing.',
   hale: '30 more health.',
   packed: 'Holds two more heals, and they mend more.',
+  eager: 'Whoever you put down brings your buttons back sooner.',
+  wary: 'Step clear of the red and it gives you 4 health.',
 } as const;
 export type SuitTrick = keyof typeof SUIT_TRICKS;
 
@@ -162,6 +168,24 @@ export const ARMS = {
     trick: 'thirsty',
     wield: { art: LEAF_BLADE, blade: 'grave', fitting: 'gold' },
   },
+  'blasting-maul': {
+    classId: 'warrior',
+    name: 'Blasting Maul',
+    trick: 'bursting',
+    wield: { art: MAUL, blade: 'fire', haft: 'char' },
+  },
+  'reaping-hook': {
+    classId: 'warrior',
+    name: 'Reaping Hook',
+    trick: 'mounting',
+    wield: { art: SICKLE, blade: 'tierSteel', haft: 'crimson' },
+  },
+  'greyford-sword': {
+    classId: 'warrior',
+    name: 'Greyford Sword',
+    trick: 'sudden',
+    wield: { art: LEAF_BLADE, blade: 'gold', fitting: 'crimson' },
+  },
 
   'apprentice-staff': {
     classId: 'wizard',
@@ -211,6 +235,24 @@ export const ARMS = {
     name: 'Barrow Staff',
     trick: 'thirsty',
     wield: { art: BARROW_STAFF, haft: 'grave', gem: 'purple' },
+  },
+  'blasting-rod': {
+    classId: 'wizard',
+    name: 'Blasting Rod',
+    trick: 'bursting',
+    wield: { art: CRYSTAL_STAFF, haft: 'char', gem: 'red' },
+  },
+  'millers-staff': {
+    classId: 'wizard',
+    name: "Miller's Staff",
+    trick: 'mounting',
+    wield: { art: APPRENTICE_STAFF, haft: 'linen', gem: 'blood' },
+  },
+  'greyford-staff': {
+    classId: 'wizard',
+    name: 'Greyford Staff',
+    trick: 'sudden',
+    wield: { art: BARROW_STAFF, haft: 'gold', gem: 'red' },
   },
 
   shortbow: { classId: 'ranger', name: 'Shortbow', trick: 'none', wield: { art: SHORT_BOW } },
@@ -262,6 +304,24 @@ export const ARMS = {
     name: 'Barrow Longbow',
     trick: 'thirsty',
     wield: { art: LONGBOW, haft: 'bone' },
+  },
+  'blasting-bow': {
+    classId: 'ranger',
+    name: 'Blasting Bow',
+    trick: 'bursting',
+    wield: { art: LONGBOW, haft: 'fire' },
+  },
+  'drovers-bow': {
+    classId: 'ranger',
+    name: "Drover's Bow",
+    trick: 'mounting',
+    wield: { art: SHORT_BOW, haft: 'ochre' },
+  },
+  'greyford-bow': {
+    classId: 'ranger',
+    name: 'Greyford Bow',
+    trick: 'sudden',
+    wield: { art: LONGBOW, haft: 'gold' },
   },
 } as const satisfies Record<string, Arms>;
 
@@ -337,6 +397,28 @@ export const SUITS = {
     name: 'Grave Plate',
     trick: 'stubborn',
     worn: { ...plate('grave'), offhand: round('grave') },
+  },
+  'drovers-coat': {
+    classId: 'warrior',
+    name: "Drover's Coat",
+    trick: 'eager',
+    worn: {
+      helmet: { piece: CAP, ramp: 'ochre' },
+      chest: { piece: VEST, ramp: 'ochre' },
+      legs: { piece: BREECHES, ramp: 'leather' },
+      offhand: round('red'),
+    },
+  },
+  'watchmans-plate': {
+    classId: 'warrior',
+    name: "Watchman's Plate",
+    trick: 'wary',
+    worn: {
+      helmet: { piece: HELM, ramp: 'blue' },
+      chest: { piece: CLOAKED_PLATE, ramp: 'blue' },
+      legs: { piece: GREAVES, ramp: 'blue' },
+      offhand: { art: HEATER_SHIELD, ramp: 'gold' },
+    },
   },
 
   'plain-robe': {
@@ -420,6 +502,28 @@ export const SUITS = {
       chest: { piece: TRIMMED_ROBE, ramp: 'grave' },
       legs: null,
       offhand: { art: LANTERN, ramp: 'grave', glow: 'nature' },
+    },
+  },
+  'millers-whites': {
+    classId: 'wizard',
+    name: "Miller's Whites",
+    trick: 'eager',
+    worn: {
+      helmet: { piece: HAT, ramp: 'linen' },
+      chest: { piece: ROBE_PIECE, ramp: 'linen' },
+      legs: null,
+      offhand: orb,
+    },
+  },
+  'watchmans-robe': {
+    classId: 'wizard',
+    name: "Watchman's Robe",
+    trick: 'wary',
+    worn: {
+      helmet: { piece: HOOD, ramp: 'blue' },
+      chest: { piece: TRIMMED_ROBE, ramp: 'blue' },
+      legs: null,
+      offhand: { art: LANTERN, ramp: 'gold', glow: 'fire' },
     },
   },
 
@@ -506,6 +610,28 @@ export const SUITS = {
       offhand: quiver('grave'),
     },
   },
+  'carters-coat': {
+    classId: 'ranger',
+    name: "Carter's Coat",
+    trick: 'eager',
+    worn: {
+      helmet: { piece: HAT, ramp: 'ochre' },
+      chest: { piece: VEST, ramp: 'ochre' },
+      legs: { piece: BREECHES, ramp: 'leather' },
+      offhand: quiver('leather'),
+    },
+  },
+  'watchmans-cloak': {
+    classId: 'ranger',
+    name: "Watchman's Cloak",
+    trick: 'wary',
+    worn: {
+      helmet: { piece: COWL, ramp: 'blue' },
+      chest: { piece: VEST, ramp: 'blue' },
+      legs: { piece: BREECHES, ramp: 'blue' },
+      offhand: quiver('tierStudded'),
+    },
+  },
 } as const satisfies Record<string, Suit>;
 
 export type ArmsId = keyof typeof ARMS;
@@ -518,6 +644,76 @@ export type Find =
   | { kind: 'lesson'; id: LessonId; tier: number }
   | { kind: 'mend'; tier: number };
 export type FindKind = Find['kind'];
+
+/** A thing to be found, whatever depth it turns up at. */
+export type Thing = Exclude<Find, { kind: 'mend' }>;
+export type ThingId = Thing['id'];
+
+/**
+ * What each night won puts on the road from then on, first night first: a trick
+ * nothing else has, so a win is somewhere new to go and not a bigger number.
+ */
+export const NIGHT_GEAR: Record<ClassId, readonly Thing[]> = {
+  warrior: [
+    { kind: 'arms', id: 'blasting-maul', tier: 0 },
+    { kind: 'suit', id: 'drovers-coat', tier: 0 },
+    { kind: 'lesson', id: 'charge', tier: 0 },
+    { kind: 'arms', id: 'reaping-hook', tier: 0 },
+    { kind: 'suit', id: 'watchmans-plate', tier: 0 },
+    { kind: 'arms', id: 'greyford-sword', tier: 0 },
+  ],
+  wizard: [
+    { kind: 'arms', id: 'blasting-rod', tier: 0 },
+    { kind: 'suit', id: 'millers-whites', tier: 0 },
+    { kind: 'lesson', id: 'quicken', tier: 0 },
+    { kind: 'arms', id: 'millers-staff', tier: 0 },
+    { kind: 'suit', id: 'watchmans-robe', tier: 0 },
+    { kind: 'arms', id: 'greyford-staff', tier: 0 },
+  ],
+  ranger: [
+    { kind: 'arms', id: 'blasting-bow', tier: 0 },
+    { kind: 'suit', id: 'carters-coat', tier: 0 },
+    { kind: 'lesson', id: 'fire-rain', tier: 0 },
+    { kind: 'arms', id: 'drovers-bow', tier: 0 },
+    { kind: 'suit', id: 'watchmans-cloak', tier: 0 },
+    { kind: 'arms', id: 'greyford-bow', tier: 0 },
+  ],
+};
+const HELD_BACK: ReadonlySet<ThingId> = new Set(
+  Object.values(NIGHT_GEAR).flatMap((things) => things.map(({ id }) => id)),
+);
+/** What a class has opened, with so many nights won. */
+export const opened = (classId: ClassId, won: number): ThingId[] =>
+  NIGHT_GEAR[classId].slice(0, won).map(({ id }) => id);
+
+/** Everything a class can find, as the book has it: what the road starts with, then what nights add. */
+export function everyFind(classId: ClassId): Thing[] {
+  const things: Thing[] = [
+    ...(Object.keys(ARMS) as ArmsId[])
+      .filter((id) => ARMS[id].classId === classId && ARMS[id].trick !== 'none')
+      .map((id): Thing => ({ kind: 'arms', id, tier: 0 })),
+    ...(Object.keys(SUITS) as SuitId[])
+      .filter((id) => SUITS[id].classId === classId && SUITS[id].trick !== 'none')
+      .map((id): Thing => ({ kind: 'suit', id, tier: 0 })),
+    ...LESSON_IDS.filter((id) => LESSONS[id].classId === classId).map((id): Thing => ({
+      kind: 'lesson',
+      id,
+      tier: 0,
+    })),
+  ];
+  return things;
+}
+
+/** What somebody has on that is worth writing down. */
+export function wearing(hero: Hero): Thing[] {
+  const things: Thing[] = [];
+  if (ARMS[hero.arms.id].trick !== 'none') things.push({ kind: 'arms', id: hero.arms.id, tier: 0 });
+  if (SUITS[hero.suit.id].trick !== 'none')
+    things.push({ kind: 'suit', id: hero.suit.id, tier: 0 });
+  for (const id of Object.values(hero.lessons))
+    if (id) things.push({ kind: 'lesson', id, tier: 0 });
+  return things;
+}
 
 export const FIRST: Record<ClassId, { arms: ArmsId; suit: SuitId }> = {
   warrior: { arms: 'rusty-sword', suit: 'road-leathers' },
@@ -663,9 +859,11 @@ export function pickFinds(
   count: number,
   tier: number,
   rng: () => number,
+  open: readonly ThingId[] = [],
   from?: 'hollis',
 ): Find[] {
   if (kind === 'mend') return [{ kind, tier }];
+  const shut = (id: ThingId): boolean => HELD_BACK.has(id) && !open.includes(id);
   const pool: Find[] = [];
   if (kind === 'arms') {
     for (const id of Object.keys(ARMS) as ArmsId[]) {
@@ -674,7 +872,8 @@ export function pickFinds(
         arms.classId !== hero.classId ||
         arms.trick === 'none' ||
         id === hero.arms.id ||
-        arms.from !== from
+        arms.from !== from ||
+        shut(id)
       )
         continue;
       if (arms.trick === 'thirsty' && tier < 6) continue;
@@ -683,14 +882,15 @@ export function pickFinds(
   } else if (kind === 'suit') {
     for (const id of Object.keys(SUITS) as SuitId[]) {
       const suit: Suit = SUITS[id];
-      if (suit.classId !== hero.classId || suit.trick === 'none' || id === hero.suit.id) continue;
+      if (suit.classId !== hero.classId || suit.trick === 'none' || id === hero.suit.id || shut(id))
+        continue;
       if (suit.trick === 'stubborn' && tier < 5) continue;
       pool.push({ kind, id, tier });
     }
   } else {
     for (const id of LESSON_IDS) {
       const lesson = LESSONS[id];
-      if (lesson.classId === hero.classId && hero.lessons[lesson.slot] !== id)
+      if (lesson.classId === hero.classId && hero.lessons[lesson.slot] !== id && !shut(id))
         pool.push({ kind, id, tier });
     }
   }

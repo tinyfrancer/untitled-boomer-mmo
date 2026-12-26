@@ -38,6 +38,7 @@ import {
   PICKAXE,
   RUSTY_SWORD,
   SHORT_BOW,
+  SICKLE,
 } from './sprites/weapons';
 import type { Wield, Worn } from './wardrobe';
 
@@ -76,6 +77,7 @@ const WIELDED_ICONS = new Map<Wielded, SpriteDef>([
   [BEARDED_AXE, ITEM.BEARDED_AXE],
   [PICKAXE, ITEM.PICKAXE],
   [MAUL, ITEM.MAUL],
+  [SICKLE, ITEM.SICKLE],
   [FISHING_POLE, ITEM.FISHING_POLE],
   [SHORT_BOW, ITEM.SHORT_BOW],
   [LONGBOW, ITEM.LONGBOW],

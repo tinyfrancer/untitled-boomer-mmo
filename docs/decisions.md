@@ -3982,3 +3982,17 @@ reserved ones.)
 - **The old saves are left where they are**, under their own keys, never read or removed.
 
 Version 2's plan (`docs/archive/v2/`) stops here with its later phases unbuilt.
+
+## 151. Something to come back to: a night ladder a class, new gear for every night won, and a book of everything worn
+
+**2026-12-26 · the user, after playing the whole run: "want it to feel more like something we can come back to to see our progress, new gear etc."**
+
+- **The nights are each class's own**, so there are eighteen to win and not six.
+- **A night won puts one new thing on the road**, eighteen in all, each with a trick its class had not
+  got. **Rejected:** holding back things that were already out there, which takes away before it gives;
+  and anything that makes the next hero stronger for good, which decision 150 turned down.
+- **The book shows what is missing as a dark shape and says how to get it.** **Rejected:** listing only
+  what has been found, which hides how much there is.
+- **What has been carried hangs over the bar.** Progress is seen on the way in and not only looked up.
+- **The later nights were made winnable.** Quick hands won none of the last three before this: the
+  multipliers stacked. They now win about one in three on the last.

@@ -9,7 +9,16 @@ import { CRIT, FIREBALL, HIT, KNIFE, LEVEL_UP, LOOT_SACK } from '../art/sprites/
 import { SIGNPOST } from '../art/sprites/props';
 import { WICK, WICK_CALLING } from '../art/sprites/wick';
 import { TONES, type Tone } from '../art/tones';
-import { ARMS, SUITS, findName, type Arms, type Find, type Hero, type Suit } from '../run/gear';
+import {
+  ARMS,
+  SUITS,
+  findName,
+  type Arms,
+  type Find,
+  type Hero,
+  type Suit,
+  type Thing,
+} from '../run/gear';
 import { KIT, LESSONS } from '../run/kit';
 import type { Layout } from '../run/layouts';
 import { REGIONS, type Stop } from '../run/road';
@@ -47,6 +56,8 @@ const CHEST = 0.55;
 /** Somebody standing by to be picked, and what they would go in. */
 export interface Waiting extends Point {
   hero: Hero;
+  /** How many of the six nights they have won. */
+  won: number;
 }
 
 export interface Scene {
@@ -54,6 +65,8 @@ export interface Scene {
   /** The ways on, by the exit each is down. */
   ways: readonly Stop[];
   waiting: readonly Waiting[];
+  /** What hangs over the bar at the inn, a row to a class. */
+  racks: readonly (readonly { thing: Thing; hung: boolean }[])[];
   /** Whoever has something to say and is near enough to be asked. */
   asking: Point | null;
 }
@@ -192,6 +205,11 @@ export class RunView {
     this.wick = { x: at.x - 40, y: at.y - 10 };
     for (const canvas of this.pictures.values()) this.pool.release(canvas);
     this.pictures.clear();
+    // Only between places: three stand at the inn at once, and all are drawn in a frame.
+    if (this.figures.size > 6) {
+      for (const old of this.figures.values()) this.pool.release(old.canvas);
+      this.figures.clear();
+    }
   }
 
   /** Told how long each frame took, and draws fewer pixels if a phone can't keep up. */
@@ -456,6 +474,8 @@ export class RunView {
     this.flashes = this.flashes.filter((flash) => this.now - flash.at < 220);
     for (const flash of this.flashes) this.flash(flash);
 
+    this.racks(scene, layout);
+
     const standing: Standing[] = [];
     for (const prop of layout.props) this.prop(prop, sim, standing);
     for (const { at, index } of layout.exits) {
@@ -558,10 +578,6 @@ export class RunView {
     const key = `${hero.classId}|${hero.arms.id}|${hero.suit.id}`;
     let figure = this.figures.get(key);
     if (!figure) {
-      if (this.figures.size > 6) {
-        for (const old of this.figures.values()) this.pool.release(old.canvas);
-        this.figures.clear();
-      }
       figure = new SpriteSheet(this.pool, 'open', [
         playerSprite(hero.classId, KIT[hero.classId].face, outfitOf(hero)),
       ]);
@@ -898,6 +914,30 @@ export class RunView {
     }
   }
 
+  /** Every weapon there is to carry, over the bar: the thing itself once somebody has, and its peg until then. */
+  private racks(scene: Scene, layout: Layout): void {
+    const { ctx, camera } = this;
+    const across = 23;
+    scene.racks.forEach((row, r) => {
+      const y = 58 - (scene.racks.length - r) * 27;
+      const from = layout.width / 2 / ART_PIXEL - ((row.length - 1) * across) / 2;
+      row.forEach(({ thing, hung }, i) => {
+        const c = camera.toCanvas((from + i * across) * ART_PIXEL, y * ART_PIXEL);
+        if (!hung) {
+          ctx.fillStyle = INK;
+          ctx.fillRect(Math.round(c.x) - 2, Math.round(c.y) - 13, 4, 4);
+          ctx.fillStyle = WOOD[4]!;
+          ctx.fillRect(Math.round(c.x) - 1, Math.round(c.y) - 12, 2, 2);
+          return;
+        }
+        const { def, sprite } = findPicture(thing);
+        const art = this.picture(def, sprite);
+        if (art)
+          ctx.drawImage(art, Math.round(c.x - art.width / 2), Math.round(c.y - art.height + 2));
+      });
+    });
+  }
+
   /** A post by a way out. What it says is written over everything else (`signs`). */
   private signpost(at: Point, sim: Sim | null, standing: Standing[]): void {
     const c = this.camera.toCanvas(at.x, at.y);
@@ -1213,6 +1253,14 @@ export class RunView {
         const [first, ...rest] = KIT[one.hero.classId].how.split(' ');
         this.words(first!, TONES.soft, c.x, c.y + 14);
         this.words(rest.join(' '), TONES.soft, c.x, c.y + 24);
+        // Six nights, and how many of them are theirs.
+        for (let night = 0; night < 6; night += 1) {
+          const x = Math.round(c.x) - 20 + night * 7;
+          ctx.fillStyle = INK;
+          ctx.fillRect(x - 1, c.y + 29, 6, 6);
+          ctx.fillStyle = night < one.won ? GOLD[3]! : WOOD[2]!;
+          ctx.fillRect(x, c.y + 30, 4, 4);
+        }
       }
     }
     if (scene.asking && !sim?.over) {
