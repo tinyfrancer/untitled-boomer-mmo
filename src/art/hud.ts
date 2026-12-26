@@ -1,16 +1,6 @@
 import { compileSprite, frameKey, variantId, type CompiledFrame } from './compile';
 import type { SpriteDef } from './format';
-import { ICON_SPRITES } from './icons';
-import {
-  BUTTON,
-  BUTTON_DOWN,
-  BUTTON_OFF,
-  BUTTON_RIM,
-  PANEL,
-  ROW,
-  SLOT,
-  type FrameAccent,
-} from './sprites/frames';
+import { BUTTON, BUTTON_DOWN, BUTTON_OFF, BUTTON_RIM, PANEL, ROW, SLOT } from './sprites/frames';
 
 /**
  * What the HUD is drawn with (B8, decision 111): its frames and its icons, as
@@ -58,11 +48,6 @@ export const HUD_FRAMES = {
 
 export type HudFrameName = keyof typeof HUD_FRAMES;
 
-/** The panel a counter's accent names. */
-export function accentPanel(accent: FrameAccent | null): HudFrameName {
-  return accent ? `panel-${accent}` : 'panel';
-}
-
 /** Every sprite the HUD draws, which `sprites.test.ts` holds as it holds the world's. */
 export const HUD_SPRITES: readonly SpriteDef[] = [
   PANEL,
@@ -72,7 +57,6 @@ export const HUD_SPRITES: readonly SpriteDef[] = [
   BUTTON_RIM,
   ROW,
   SLOT,
-  ...ICON_SPRITES,
 ];
 
 /**
@@ -88,9 +72,4 @@ export function framePicture(name: HudFrameName): CompiledFrame {
   const picture = compileSprite(def, 'open').find((compiled) => compiled.key === key);
   if (!picture) throw new Error(`${sprite} has no still`);
   return picture;
-}
-
-/** Every icon's picture, each variant one of its own, for the page to pack onto one sheet. */
-export function iconFrames(): CompiledFrame[] {
-  return ICON_SPRITES.flatMap((def) => compileSprite(def, 'open'));
 }

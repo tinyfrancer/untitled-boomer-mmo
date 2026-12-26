@@ -16,7 +16,7 @@ import type { SpriteSheet } from './sheet';
 export const APRON_TILES = 8;
 
 /** How many of those tiles the ground takes to fade into the haze. */
-const APRON_FADE = 4;
+const APRON_FADE = 8;
 
 /**
  * What lies past the apron, and what it fades into: a dark murk a setting,
@@ -142,7 +142,8 @@ export class BakedGround {
           0,
         );
         if (out === 0) continue;
-        context.globalAlpha = Math.min(1, out / APRON_FADE);
+        // Slowly at first: the nearest of it still reads as somewhere.
+        context.globalAlpha = Math.min(1, (out / APRON_FADE) ** 1.4);
         context.fillRect(col * TILE_PIXELS, row * TILE_PIXELS, TILE_PIXELS, TILE_PIXELS);
       }
     }

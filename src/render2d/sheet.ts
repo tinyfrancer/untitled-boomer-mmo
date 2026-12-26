@@ -62,8 +62,10 @@ export class SpriteSheet {
       rect.y,
       rect.width,
       rect.height,
-      Math.round(x - def.width / 2),
-      Math.round(y - def.height),
+      // The barrow test draws at the screen's own pixels, so a figure may stand
+      // between two art pixels: whoever calls has already snapped it.
+      x - Math.round(def.width / 2),
+      y - def.height,
       rect.width,
       rect.height,
     );

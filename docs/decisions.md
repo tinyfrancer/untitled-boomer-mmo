@@ -3956,3 +3956,29 @@ Claude's, building it, each the recommended option and the wave review's to over
 - **Save version 110** (decision 125's reservation), its step keyed at 109. Until D2 and D3 merge
   their steps at 107 and 108, this branch carries two that pass a save through unchanged, so its
   chain has no gap; theirs replace them at the merge.
+
+## 150. The game becomes a run: one life, nine places, two bosses, nothing idle; a clean core in this repository that keeps the art, the sound, collision and pathing
+
+**2026-12-26 · the user, after playing a ten-minute test of the barrow fight**
+
+The user played the test, wanted the game pushed that way, and wanted anything idle taken out of it and
+kept for Hearth and Harbour, with both games in one world. (The number leaves room for version 2's
+reserved ones.)
+
+- **A clean core, not a rework.** Version 2 is fifty-seven rule systems round an open world with levels,
+  bags, trades and a night shift. The run needs its drawings, its sounds, its walls and its pathing, and
+  none of the rest, so the rest is deleted rather than hidden. **Rejected:** reworking `ZoneWorld` until
+  only a run was left of it, which is more work than writing the run and leaves its shape behind.
+- **Three places, a boss, a rest, three places, a boss.** **Rejected:** the barrow alone, which is a
+  fight and not a run; and a longer road, which is not a short spurt.
+- **Two ways on, each saying what it has.** **Rejected:** a map of the whole road, which is planning done
+  before anything has happened to you.
+- **A find is worn at once and is a trick before it is a number.** **Rejected:** a bag, and with it every
+  minute spent in one.
+- **One thing passes to the next hero, without its numbers.** **Rejected:** permanent upgrades bought
+  between runs, which make early runs a chore and late ones a formality; and nothing at all, which makes
+  the last run not have happened.
+- **Harder nights after a win**, each adding one thing. **Rejected:** a difficulty setting up front.
+- **The old saves are left where they are**, under their own keys, never read or removed.
+
+Version 2's plan (`docs/archive/v2/`) stops here with its later phases unbuilt.

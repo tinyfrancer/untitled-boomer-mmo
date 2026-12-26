@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { PLACEHOLDERS, SPRITES } from '../../src/art/index';
+import { SPRITES } from '../../src/art/index';
 import { RAT } from '../../src/art/sprites/rat';
 import { Motion, deathPose, facingOf, frameIndex, playMs } from '../../src/render2d/animation';
 import { RANGER, WARRIOR, WIZARD, starting } from '../art/outfits';
 
-const SHOPKEEPER = SPRITES.find((def) => def.id === 'shopkeeper');
-if (!SHOPKEEPER) throw new Error('the shopkeeper is not drawn');
+const INNKEEPER = SPRITES.find((def) => def.id === 'innkeeper');
+if (!INNKEEPER) throw new Error('the innkeeper is not drawn');
 
 describe('facingOf', () => {
   it('faces the way it mostly moves, and keeps facing that way standing still', () => {
@@ -61,9 +61,7 @@ describe('Motion', () => {
     motion.strike(0, 0, 10, 'cast');
     expect(motion.pose(WIZARD, 10, 0, 0).animation).toBe('cast');
     // A shield on the other arm leaves no hand to cast from, so a spell is a swing.
-    expect(motion.pose(starting('warrior', { offhand: 'brown-shield' }), 10, 0, 0).animation).toBe(
-      'attack',
-    );
+    expect(motion.pose(starting('warrior'), 10, 0, 0).animation).toBe('attack');
     motion.strike(0, 0, 10, 'shoot');
     expect(motion.pose(RANGER, 10, 0, 0).animation).toBe('shoot');
   });
@@ -71,14 +69,14 @@ describe('Motion', () => {
   it('goes on standing when told of a moment its sprite has not drawn', () => {
     const motion = new Motion();
     motion.strike(0, 10, 0);
-    expect(motion.pose(SHOPKEEPER, 10, 0, 0)).toMatchObject({ animation: 'idle', facing: 'right' });
+    expect(motion.pose(INNKEEPER, 10, 0, 0)).toMatchObject({ animation: 'idle', facing: 'right' });
   });
 });
 
 describe('deathPose', () => {
   it('falls on the world clock, drawn once whichever way it faced', () => {
     expect(deathPose(RAT, 0)).toEqual({ animation: 'death', facing: null, index: 0 });
-    expect(deathPose(PLACEHOLDERS.beast, 400)).toEqual({
+    expect(deathPose(RAT, 400)).toEqual({
       animation: 'death',
       facing: null,
       index: 2,

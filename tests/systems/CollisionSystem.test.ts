@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXIT_MARGIN, PLAYER_HALF_EXTENT, TILE_SIZE } from '../../src/config/constants';
+import { PLAYER_HALF_EXTENT, TILE_SIZE } from '../../src/config/constants';
 import { BLOCKING_TILES, GRASS_TILE, WATER_TILE } from '../../src/data/tiles';
 import {
   clampToWorld,
@@ -10,7 +10,6 @@ import {
   type CollisionWorld,
   type Bounds,
 } from '../../src/systems/CollisionSystem';
-import { findExit } from '../../src/systems/ZoneSystem';
 
 // A map drawn as rows of characters, one per tile: '.' walkable, '#' water.
 function world(rows: string[], blockers: Bounds[] = []): CollisionWorld {
@@ -143,32 +142,6 @@ describe('the world-bounds clamp', () => {
     expect(clampToWorld(player(9999, 9999), map)).toEqual({
       x: map.worldWidth - PLAYER_HALF_EXTENT,
       y: map.worldHeight - PLAYER_HALF_EXTENT,
-    });
-  });
-
-  /**
-   * The clamp and the exit band are the same number seen from two sides. If the
-   * half-extent ever grows past EXIT_MARGIN, the clamp stops the player outside
-   * the band and zone transitions silently stop firing on some edges — a bug
-   * with no error and no failing test anywhere else.
-   */
-  it('leaves the player inside the exit band on every edge', () => {
-    expect(EXIT_MARGIN).toBeGreaterThan(PLAYER_HALF_EXTENT);
-
-    const exits = [
-      { to: 'beach', edge: 'north' },
-      { to: 'beach', edge: 'south' },
-      { to: 'beach', edge: 'west' },
-      { to: 'beach', edge: 'east' },
-    ] as const;
-    const corners = [
-      clampToWorld(player(-9999, -9999), map),
-      clampToWorld(player(9999, 9999), map),
-    ];
-    corners.forEach((at) => {
-      expect(
-        findExit([...exits], at.x, at.y, map.worldWidth, map.worldHeight, EXIT_MARGIN),
-      ).not.toBeNull();
     });
   });
 });

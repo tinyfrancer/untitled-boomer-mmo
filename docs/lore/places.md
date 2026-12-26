@@ -3,6 +3,9 @@
 Every zone as it stands: what it is, what it was, who is there, what it hides, what is whispered
 about it, and what Wick remembers there. Then the lands past level 8.
 
+> Since decision 150 the game is a run down one road, and only some of these places are on it. All of
+> this is still true of the world.
+
 The rebuilds (C5-C9) take a zone's name, its secrets and its rumours from here and add its people;
 a secret is found by walking up to it, and pays a line of Wick's and a cache (decision 117). D2's rumours start from the lines here:
 those that lead to something the game has are marked _in game_ with who tells them, one a secret
@@ -720,6 +723,27 @@ streets, and the **lightbound**, souls the light drew in, come back out of it to
 - The great stair to the light, every step worn by somebody who climbed it to be kindled.
 
 **Wick.** What it has to do, and the ending (`spirit.md`).
+
+## Down the shore: Gullwick
+
+_Not in this game. It is Hearth and Harbour's town (decision 150), and what is said of it here has to
+stay true there._
+
+**What it is.** A fishing town a day's row south of the strand, on ground high enough that the Drowning
+only made it a better harbour. It has a tavern, a well, a mended quay and opinions, and very little
+happens to it that a kettle does not improve. It is the lighter half of the world on purpose: **nothing
+from up the shore darkens it**, and people there know the marches the way people inland know the sea.
+
+**Who has come from it.** Everybody who sets out from the Wet Boot now. **Pascoe**, the ferryman, rows
+them up; he rows anywhere the water goes, and is the one person at home in both places. **Hesta Crane**
+keeps the ale there. She had a brother who went inland to guard carts, and she says he writes.
+
+**What it half remembers.** A light on the rock off the harbour, once. **Old Amos Wick** will not say
+more about it than that. Wick was a common enough name down that coast for families who kept lights,
+which is where the spirit had it from, and it does not know so.
+
+**What comes up from it**: oilskins, salt-horn, driftwood and sea-glass, and bread that Bess will not
+hear about.
 
 ### Elsewhere
 

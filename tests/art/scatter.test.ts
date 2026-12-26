@@ -5,8 +5,7 @@ import { edgeStyle } from '../../src/art/ground';
 import { SPRITES } from '../../src/art/index';
 import { SCATTER, scatterOver } from '../../src/art/scatter';
 import { GRASS_TILE, WATER_TILE } from '../../src/data/tiles';
-import { ZONES } from '../../src/data/zones';
-import type { ZoneId } from '../../src/types/ids';
+import { PLACES, layOut, type PlaceId } from '../../src/run/layouts';
 
 const SCATTER_IDS = new Map(
   SPRITES.filter((def) => def.kind === 'scatter').flatMap((def) => [
@@ -22,10 +21,10 @@ describe('the scatter', () => {
     }
   });
 
-  it.each(Object.keys(ZONES) as ZoneId[])(
+  it.each(Object.keys(PLACES) as PlaceId[])(
     'lies in %s the same every time, on its own ground, clear of every edge',
-    (zoneId) => {
-      const { map } = ZONES[zoneId];
+    (placeId) => {
+      const { map } = layOut(PLACES[placeId]);
       const strewn = scatterOver(map);
       expect(scatterOver(map)).toEqual(strewn);
       for (const { sprite, x, y } of strewn) {
@@ -54,7 +53,9 @@ describe('the scatter', () => {
 
   it('strews something over every kind of ground a rule names, somewhere in the game', () => {
     const strewn = new Set(
-      Object.values(ZONES).flatMap(({ map }) => scatterOver(map).map(({ sprite }) => sprite)),
+      Object.values(PLACES).flatMap((place) =>
+        scatterOver(layOut(place).map).map(({ sprite }) => sprite),
+      ),
     );
     for (const rule of SCATTER) {
       expect(

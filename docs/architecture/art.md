@@ -30,6 +30,11 @@ imports no package at all (`tests/art/sprites.test.ts` holds it, and since B7
 renderer that first draws it: Part B replaced one renderer with another, and B7 deleted the old one
 underneath whatever was written against it.
 
+> **Since decision 150** the game is the run (`run.md`). What is drawn, how it is drawn and what it
+> is held to are as below; where this names a zone, a building, a panel or `ZoneView2D`, it is
+> speaking of version 2 (`docs/archive/v2/`). The view is `render2d/RunView.ts`, and it draws at the
+> screen's own pixels rather than the art's, so a walk scrolls smoothly under a thumb.
+
 ## The tile and the scale
 
 **A tile is 32 art pixels square** (decision 100). The simulation's tile is still `TILE_SIZE`, 64

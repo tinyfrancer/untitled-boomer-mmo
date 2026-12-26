@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUDGET, SPRITE_KINDS, type AnimationId } from '../../src/art/budget';
+import { BUDGET, type AnimationId } from '../../src/art/budget';
 import { compileAtlas, expandFrames, variantId } from '../../src/art/compile';
 import {
   FACINGS,
@@ -8,7 +8,7 @@ import {
   type Grid,
   type SpriteDef,
 } from '../../src/art/format';
-import { PLACEHOLDERS, SPRITES, TILE_SPRITES } from '../../src/art/index';
+import { SPRITES, TILE_SPRITES } from '../../src/art/index';
 import { HUD_SPRITES } from '../../src/art/hud';
 import { OUTFITS } from './outfits';
 import { isTerrainRamp, parseColourRef } from '../../src/art/palette';
@@ -145,17 +145,6 @@ describe('the sprite list', () => {
     expect(new Set(ids).size).toBe(ids.length);
     const keys = SPRITES.flatMap((def) => expandFrames(def).map(({ key }) => key));
     expect(new Set(keys).size).toBe(keys.length);
-  });
-
-  it('has a placeholder of each kind, filling every animation its budget allows', () => {
-    for (const kind of SPRITE_KINDS) {
-      const placeholder = PLACEHOLDERS[kind];
-      expect(placeholder.kind).toBe(kind);
-      expect(SPRITES).toContain(placeholder);
-      expect(Object.keys(placeholder.animations).sort()).toEqual(
-        Object.keys(BUDGET[kind].animations).sort(),
-      );
-    }
   });
 
   it('draws every tile the maps are made of', () => {

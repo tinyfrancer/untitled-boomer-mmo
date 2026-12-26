@@ -1,8 +1,11 @@
 import type { ZoneSetting } from '../types/ids';
-import type { EventBus, WorldEvent } from '../world/worldEvents';
 import { CUES, type CueId, type Voice } from './cues';
-import { MomentEar, PurseEar, hearHudChannel } from './listen';
-import { DEFAULT_SOUND, clampVolume, type SoundSettings } from './settings';
+
+export interface SoundSettings {
+  readonly muted: boolean;
+  /** 0 to 1. */
+  readonly volume: number;
+}
 
 /** The quietest a ramp may aim for: an exponential ramp cannot reach zero. */
 const SILENT = 0.0001;
@@ -71,14 +74,11 @@ export class SoundBoard {
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   private current: SoundSettings;
-  private readonly ear = new MomentEar();
-  private readonly purse = new PurseEar();
   private readonly lastPlayed = new Map<CueId, number>();
-  private detach: (() => void) | null = null;
   private place: ZoneSetting | null = null;
   private stopAmbience: (() => void) | null = null;
 
-  constructor(settings: SoundSettings = DEFAULT_SOUND) {
+  constructor(settings: SoundSettings) {
     this.current = settings;
   }
 
@@ -89,7 +89,8 @@ export class SoundBoard {
   /** Starts the sound, from a gesture. Safe to call on every one. */
   unlock(): void {
     if (this.context) {
-      if (this.context.state === 'suspended') void this.context.resume();
+      // An iPhone calls a stopped sound 'interrupted' after a call or a lock.
+      if (this.context.state !== 'running') void this.context.resume().catch(() => undefined);
       return;
     }
     const Context = audioContextClass();
@@ -107,21 +108,8 @@ export class SoundBoard {
   }
 
   configure(settings: SoundSettings): void {
-    this.current = { muted: settings.muted, volume: clampVolume(settings.volume) };
+    this.current = { muted: settings.muted, volume: Math.min(1, Math.max(0, settings.volume)) };
     this.applyVolume();
-  }
-
-  /** Starts hearing the HUD channel's moments: coin, and an achievement. */
-  listenTo(events: EventBus): void {
-    this.detach?.();
-    this.detach = hearHudChannel(events, (cue) => this.play(cue), this.purse);
-  }
-
-  /** The frame's moments, played as whatever each sounds like. */
-  hear(events: readonly WorldEvent[]): void {
-    for (const event of events) {
-      for (const cue of this.ear.hear(event)) this.play(cue);
-    }
   }
 
   play(cueId: CueId): void {
@@ -137,7 +125,6 @@ export class SoundBoard {
 
   /** The kind of place the player is standing in, which decides the ambience. */
   enter(setting: ZoneSetting): void {
-    this.ear.reset();
     if (setting === this.place && this.stopAmbience) return;
     this.place = setting;
     if (this.context) this.startAmbience(setting);
@@ -150,8 +137,6 @@ export class SoundBoard {
    * until the new one caught up with the old.
    */
   dispose(): void {
-    this.detach?.();
-    this.detach = null;
     this.stopAmbience?.();
     this.stopAmbience = null;
     // A context that is already closing rejects; there is nothing to do about it.
@@ -160,8 +145,6 @@ export class SoundBoard {
     this.master = null;
     this.noise = null;
     this.lastPlayed.clear();
-    this.ear.reset();
-    this.purse.reset();
   }
 
   private applyVolume(): void {
