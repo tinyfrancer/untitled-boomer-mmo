@@ -19,15 +19,14 @@ export type CueId =
   | 'wind-up'
   | 'mob-death'
   | 'player-death'
-  | 'chop'
-  | 'mine'
-  | 'splash'
-  | 'snip'
   | 'level-up'
   | 'coin'
-  | 'achievement'
-  | 'sack'
-  | 'chime';
+  | 'chime'
+  | 'slam'
+  | 'seal'
+  | 'temper'
+  | 'step'
+  | 'horn';
 
 export type VoiceWave = 'sine' | 'square' | 'sawtooth' | 'triangle' | 'noise';
 
@@ -134,29 +133,6 @@ export const CUES: Record<CueId, Cue> = {
     ],
     spacingMs: 1000,
   },
-  chop: {
-    voices: [
-      { wave: 'noise', from: 700, ms: 70, gain: 0.26 },
-      { wave: 'sine', from: 150, to: 90, ms: 90, gain: 0.26 },
-    ],
-    spacingMs: 100,
-  },
-  mine: {
-    voices: [
-      { wave: 'triangle', from: 2200, to: 1800, ms: 80, gain: 0.16 },
-      { wave: 'noise', from: 3000, ms: 45, gain: 0.12, filter: 'highpass' },
-    ],
-    spacingMs: 100,
-  },
-  splash: {
-    voices: [{ wave: 'noise', from: 1500, to: 600, ms: 190, gain: 0.16, filter: 'highpass' }],
-    spacingMs: 100,
-  },
-  // A sickle through stems: a short bright rasp, lighter than an axe in wood.
-  snip: {
-    voices: [{ wave: 'noise', from: 4200, to: 2600, ms: 60, gain: 0.14, filter: 'bandpass' }],
-    spacingMs: 100,
-  },
   'level-up': {
     voices: [
       { wave: 'triangle', from: 523, ms: 240, gain: 0.14 },
@@ -173,22 +149,6 @@ export const CUES: Record<CueId, Cue> = {
     ],
     spacingMs: 120,
   },
-  achievement: {
-    voices: [
-      { wave: 'sine', from: 880, ms: 700, gain: 0.12 },
-      { wave: 'sine', from: 1320, ms: 700, gain: 0.08, delayMs: 20 },
-    ],
-    spacingMs: 800,
-  },
-  // A loot pile landing: a dull thump with the rustle of cloth on it. Low and
-  // soft, because it says the pack was full rather than that anything was won.
-  sack: {
-    voices: [
-      { wave: 'sine', from: 140, to: 70, ms: 150, gain: 0.3 },
-      { wave: 'noise', from: 500, ms: 120, gain: 0.14, filter: 'lowpass' },
-    ],
-    spacingMs: 150,
-  },
   // Wick with something to say (D4): a small glass bell, high and soft, two
   // partials a fifth apart ringing down. Quiet, because it says something is
   // waiting rather than that anything happened, and it may wait a long time.
@@ -199,5 +159,46 @@ export const CUES: Record<CueId, Cue> = {
       { wave: 'sine', from: 1976, ms: 520, gain: 0.05, delayMs: 140 },
     ],
     spacingMs: 1000,
+  },
+  // A warning landing on the ground.
+  slam: {
+    voices: [
+      { wave: 'sine', from: 105, to: 28, ms: 260, gain: 0.5 },
+      { wave: 'noise', from: 420, to: 120, ms: 190, gain: 0.2, filter: 'lowpass' },
+    ],
+    spacingMs: 60,
+  },
+  // A way shut or opened.
+  seal: {
+    voices: [
+      { wave: 'noise', from: 300, to: 1500, ms: 620, gain: 0.13, filter: 'lowpass' },
+      { wave: 'sine', from: 196, to: 98, ms: 700, gain: 0.14 },
+    ],
+    spacingMs: 300,
+  },
+  // Somebody big losing patience.
+  temper: {
+    voices: [
+      { wave: 'sawtooth', from: 74, to: 41, ms: 1150, gain: 0.24, filter: 'lowpass' },
+      { wave: 'sawtooth', from: 111, to: 58, ms: 1000, gain: 0.12, filter: 'lowpass', delayMs: 60 },
+      { wave: 'noise', from: 240, to: 700, ms: 900, gain: 0.12, filter: 'lowpass' },
+    ],
+    spacingMs: 500,
+  },
+  // Out of one place and into the next.
+  step: {
+    voices: [
+      { wave: 'noise', from: 500, to: 260, ms: 90, gain: 0.12, filter: 'lowpass' },
+      { wave: 'noise', from: 480, to: 240, ms: 90, gain: 0.1, filter: 'lowpass', delayMs: 210 },
+    ],
+    spacingMs: 200,
+  },
+  // More of them, coming.
+  horn: {
+    voices: [
+      { wave: 'triangle', from: 220, to: 233, ms: 420, gain: 0.16 },
+      { wave: 'triangle', from: 330, to: 349, ms: 420, gain: 0.08, delayMs: 40 },
+    ],
+    spacingMs: 600,
   },
 };

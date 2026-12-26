@@ -1,7 +1,22 @@
+import { BEAST_SPRITES, FIGHTER_SPRITES, PEOPLE_SPRITES } from './cast';
 import type { SpriteDef } from './format';
-import { PLACEHOLDERS } from './sprites/placeholders';
-import { TERRAIN_SPRITES } from './sprites/terrain';
+import { MARK_SPRITES, MEAL, SKILL_ICON_SPRITES } from './icons';
+import { CRIT, FIREBALL, HIT, KNIFE, LEVEL_UP, LOOT_SACK } from './sprites/effects';
+import {
+  BED,
+  BENCH,
+  BENCH_SIDE,
+  CHEST,
+  COUNTER,
+  CRATES,
+  HEARTH,
+  PLAQUE,
+  SHELVES,
+  STAND,
+} from './sprites/fittings';
+import { HERB } from './sprites/herbs';
 import { SIGNPOST } from './sprites/props';
+import { SCATTER_SPRITES } from './sprites/scatter';
 import {
   BACK_ROOM,
   BRIDGE_KEYSTONE,
@@ -19,50 +34,19 @@ import {
   STRONGBOX,
   WARDEN_NICHE,
 } from './sprites/secrets';
-import { CHIPS, SPLASH } from './sprites/chips';
-import {
-  BED,
-  BENCH,
-  BENCH_SIDE,
-  CHEST,
-  COUNTER,
-  CRATES,
-  HEARTH,
-  HEARTH_EAST,
-  HEARTH_LOW,
-  HEARTH_WEST,
-  PLANS,
-  PLAQUE,
-  SHELVES,
-  STAND,
-} from './sprites/fittings';
-import { CAMPFIRE, FLETCHING_BENCH, FORGE, STILL, TANNERY } from './sprites/stations';
-import { HERB } from './sprites/herbs';
+import { CAMPFIRE, STILL, TANNERY } from './sprites/stations';
+import { TERRAIN_SPRITES } from './sprites/terrain';
 import { HARDWOOD, TREE, WILLOW } from './sprites/trees';
 import { RICH_VEIN, SEAM, VEIN } from './sprites/veins';
-import { RIPPLE } from './sprites/water';
-import { CRAB } from './sprites/crab';
-import { CRIT, FIREBALL, HIT, KNIFE, LEVEL_UP, LOOT_SACK } from './sprites/effects';
-import { LURKER } from './sprites/lurker';
-import { RAT } from './sprites/rat';
-import { WICK, WICK_CALLING } from './sprites/wick';
-import { SCATTER_SPRITES } from './sprites/scatter';
-import { FOE_SPRITES, TOWNSFOLK_SPRITES } from './cast';
+import { WICK, WICK_CALLING, WISP } from './sprites/wick';
 
-/**
- * Every sprite in the game. `sprites.test.ts` walks this list, so a sprite
- * that is not in it is held to nothing, and a renderer that compiles the list
- * has every frame there is.
- */
+/** Every sprite the world is drawn with, compiled onto one sheet a setting. */
 export const SPRITES: readonly SpriteDef[] = [
   ...TERRAIN_SPRITES,
   ...SCATTER_SPRITES,
-  ...Object.values(PLACEHOLDERS),
-  ...TOWNSFOLK_SPRITES,
-  ...FOE_SPRITES,
-  RAT,
-  CRAB,
-  LURKER,
+  ...PEOPLE_SPRITES,
+  ...FIGHTER_SPRITES,
+  ...BEAST_SPRITES,
   HIT,
   CRIT,
   FIREBALL,
@@ -92,17 +76,11 @@ export const SPRITES: readonly SpriteDef[] = [
   SEAM,
   RICH_VEIN,
   HERB,
-  RIPPLE,
-  FORGE,
-  TANNERY,
-  FLETCHING_BENCH,
-  STILL,
   CAMPFIRE,
+  TANNERY,
+  STILL,
   SHELVES,
   HEARTH,
-  HEARTH_EAST,
-  HEARTH_WEST,
-  HEARTH_LOW,
   BENCH,
   BENCH_SIDE,
   CRATES,
@@ -111,12 +89,12 @@ export const SPRITES: readonly SpriteDef[] = [
   STAND,
   CHEST,
   PLAQUE,
-  PLANS,
-  CHIPS,
-  SPLASH,
   WICK,
   WICK_CALLING,
+  WISP,
+  ...MARK_SPRITES,
+  ...SKILL_ICON_SPRITES,
+  MEAL,
 ];
 
-export { PLACEHOLDERS } from './sprites/placeholders';
 export { TILE_SPRITES } from './sprites/terrain';

@@ -4,7 +4,6 @@ import { compileFrame } from './compile';
 import type { SpriteDef } from './format';
 import { parseColourRef, rampIn, type RampId } from './palette';
 import { EDGES, SIDES, type EdgeInk, type EdgeStyle, type Side } from './sprites/edges';
-import { PLACEHOLDERS } from './sprites/placeholders';
 import { TERRAIN_SPRITES, TILE_SPRITES, TILE_VARIANTS } from './sprites/terrain';
 
 /**
@@ -111,7 +110,9 @@ const TERRAIN_BY_ID = new Map(TERRAIN_SPRITES.map((def) => [def.id, def]));
 
 /** The terrain sprite a map tile is drawn with, plainly. */
 function tileSprite(tile: number): SpriteDef {
-  return TERRAIN_BY_ID.get(TILE_SPRITES[tile] ?? '') ?? PLACEHOLDERS.tile;
+  const def = TERRAIN_BY_ID.get(TILE_SPRITES[tile] ?? '');
+  if (!def) throw new Error(`no ground is drawn for tile ${tile}`);
+  return def;
 }
 
 /** How often a cell is its tile's plain sprite rather than one with something in it. */

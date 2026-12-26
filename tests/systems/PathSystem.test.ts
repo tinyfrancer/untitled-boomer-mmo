@@ -8,9 +8,6 @@ import {
   type CollisionWorld,
 } from '../../src/systems/CollisionSystem';
 import { arriveRadius, stepToward, type Point } from '../../src/systems/MovementSystem';
-import { zoneWorldSize } from '../../src/systems/ZoneSystem';
-import { ZONES } from '../../src/data/zones';
-import { populateZone } from '../../src/world/zoneEntities';
 import { findPath, hasClearLine, standNear } from '../../src/systems/PathSystem';
 
 // A map drawn as rows of characters, one per tile: '.' walkable, '#' water.
@@ -374,42 +371,6 @@ describe('a body of another size', () => {
 
   it('lets a smaller body through the same gap', () => {
     expect(findPath(map, at(0, 1), at(2, 1), PLAYER_HALF_EXTENT)).not.toBeNull();
-  });
-});
-
-describe('the zones as they are built', () => {
-  const zones = Object.values(ZONES).map((zone) => ({
-    id: zone.id,
-    entities: populateZone(zone, zoneWorldSize(zone), () => 0.5),
-  }));
-
-  /**
-   * Not a claim about the pathfinder so much as one about the plumbing: the
-   * grid, the tile set and the blockers a zone is actually built from, rather
-   * than the hand-drawn worlds everything above this runs against.
-   */
-  it('routes from the middle of every zone to everything worth walking to', () => {
-    zones.forEach(({ id, entities }) => {
-      const { spawnPoint, npcs, stations, signposts } = entities;
-      [...npcs, ...stations, ...signposts].forEach((thing) => {
-        const path = findPath(entities.collisionWorld, spawnPoint, thing, PLAYER_HALF_EXTENT);
-        expect(path, `${id}: ${thing.x},${thing.y}`).not.toBeNull();
-      });
-    });
-  });
-
-  it('walks those routes', () => {
-    zones.forEach(({ id, entities }) => {
-      const { collisionWorld, spawnPoint, npcs, stations, signposts } = entities;
-      [...npcs, ...stations, ...signposts].forEach((thing) => {
-        const goal = { x: thing.x, y: thing.y };
-        const path = findPath(collisionWorld, spawnPoint, goal, PLAYER_HALF_EXTENT) ?? [];
-        expect(
-          arrivesAt(collisionWorld, spawnPoint, path, goal),
-          `${id}: ${goal.x},${goal.y}`,
-        ).toBe(true);
-      });
-    });
   });
 });
 

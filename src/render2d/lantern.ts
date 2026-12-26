@@ -18,13 +18,13 @@ import type { CanvasPool } from './canvases';
 
 /** How far the light is clear, where it is gone, and how dark gone is, in art pixels. */
 export const LANTERN = {
-  clear: TILE_PIXELS * 3,
-  reach: Math.round(TILE_PIXELS * 6.5),
-  dark: 0.66,
+  clear: TILE_PIXELS * 4,
+  reach: Math.round(TILE_PIXELS * 9),
+  dark: 0.56,
   // The ground is seen at a slant, so a pool of light on it is wider than it is deep.
   squash: 0.8,
   /** How strong the glow is at the light. */
-  glow: 0.14,
+  glow: 0.13,
 } as const;
 
 /** How many steps of darkness the falloff is dithered through. */
@@ -98,19 +98,31 @@ export class Lantern {
     this.glow = stamp(pool, SHARED_RAMPS.arcane[4], glowAlpha());
   }
 
-  /** Over everything standing and under the words, the light at `(x, y)` on the canvas. */
-  draw(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number) {
+  /**
+   * Over everything standing and under the words, the light at `(x, y)` on the
+   * canvas: `strength` is how much night there is, from none to all of it.
+   */
+  draw(
+    context: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    strength = 1,
+  ): void {
+    if (strength <= 0) return;
     const reach = LANTERN.reach;
     const left = x - reach;
     const top = y - reach;
     const right = x + reach;
     const bottom = y + reach;
+    context.globalAlpha = strength;
     context.globalCompositeOperation = 'lighter';
     context.drawImage(this.glow, x - LANTERN.clear, y - LANTERN.clear);
     context.globalCompositeOperation = 'source-over';
     context.drawImage(this.darkness, left, top);
     // Past the stamp it is as dark as the stamp's rim, all the way to the edge.
-    context.globalAlpha = LANTERN.dark;
+    context.globalAlpha = LANTERN.dark * strength;
     context.fillStyle = `#${SHARED_RAMPS.ink[0].toString(16).padStart(6, '0')}`;
     if (top > 0) context.fillRect(0, 0, width, top);
     if (bottom < height) context.fillRect(0, bottom, width, height - bottom);

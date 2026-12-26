@@ -18,8 +18,7 @@ import {
   WALL_TILE,
   WATER_TILE,
 } from '../../src/data/tiles';
-import { ZONES } from '../../src/data/zones';
-import type { ZoneId } from '../../src/types/ids';
+import { PLACES, layOut, type PlaceId } from '../../src/run/layouts';
 
 /** The colour at a pixel of an RGBA tile, as a hex. */
 function at(pixels: Uint8ClampedArray, x: number, y: number): number {
@@ -65,12 +64,12 @@ describe('the edges between grounds', () => {
     for (const { lower, upper } of EDGES) expect(edgeStyle(upper, lower)).toBeUndefined();
   });
 
-  it.each(Object.keys(ZONES) as ZoneId[])(
+  it.each(Object.keys(PLACES) as PlaceId[])(
     'draws an edge wherever two grounds meet in %s',
-    (zoneId) => {
+    (placeId) => {
       // A pair with no row meets at a hard line, which reads as a seam in the
       // map rather than as one ground giving way to another.
-      const { map } = ZONES[zoneId];
+      const { map } = layOut(PLACES[placeId]);
       const bare = new Set<string>();
       map.forEach((line, row) =>
         line.forEach((tile, col) => {
@@ -196,8 +195,9 @@ describe('composeGround', () => {
     expect(ground.cells[4]?.kind).toBe('tile');
   });
 
-  it.each(Object.keys(ZONES) as ZoneId[])('composes %s', (zoneId) => {
-    const { map, setting } = ZONES[zoneId];
+  it.each(Object.keys(PLACES) as PlaceId[])('composes %s', (placeId) => {
+    const { map } = layOut(PLACES[placeId]);
+    const { setting } = PLACES[placeId];
     const ground = composeGround(map, setting, 1);
     expect(ground.cells).toHaveLength((map.length + 2) * ((map[0]?.length ?? 0) + 2));
     for (const cell of ground.cells) {

@@ -10,11 +10,10 @@ import {
   textMask,
   textWidth,
 } from '../../src/art/font';
-import { BUILDINGS } from '../../src/data/buildings';
-import { ENEMIES } from '../../src/data/enemies';
-import { NPCS, npcName } from '../../src/data/npcs';
-import { ZONES } from '../../src/data/zones';
-import { TITLES } from '../../src/data/achievements';
+import { FOES } from '../../src/run/foes';
+import { ARMS, SUITS } from '../../src/run/gear';
+import { KIT, LESSONS } from '../../src/run/kit';
+import { REGIONS } from '../../src/run/road';
 
 /** The rows of a glyph with anything drawn in them. */
 function inkedRows(rows: readonly string[]): number[] {
@@ -47,11 +46,16 @@ describe('the world font', () => {
 
   it('has a glyph for every letter of every name the world writes', () => {
     const names = [
-      ...Object.values(ENEMIES).map(({ name }) => `${name} (Lv 10)`),
-      ...(Object.keys(NPCS) as (keyof typeof NPCS)[]).map(npcName),
-      ...Object.values(BUILDINGS).map(({ name }) => name),
-      ...Object.values(ZONES).map(({ name }) => name),
-      ...Object.values(TITLES).map(({ name }) => name),
+      ...Object.values(FOES).map(({ name }) => name),
+      ...Object.values(REGIONS).map(({ name }) => name),
+      ...Object.values(ARMS).map(({ name }) => name),
+      ...Object.values(SUITS).map(({ name }) => name),
+      ...Object.values(LESSONS).map(({ skill }) => skill.name),
+      ...Object.values(KIT).flatMap(({ name, how, skills }) => [
+        name,
+        how,
+        ...Object.values(skills).map((skill) => skill.name),
+      ]),
       '-1234567890!',
       '+99 XP',
     ];

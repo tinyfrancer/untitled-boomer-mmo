@@ -1,4 +1,5 @@
 import {
+  BOARDS_TILE,
   GRASS_TILE,
   MARSH_TILE,
   MASONRY_TILE,
@@ -1192,7 +1193,54 @@ const MASONRY_FACE = tile('tile-masonry-face', 'rock', '01234', {
   ],
 });
 
+// A room's floor: planks laid across it, the joins staggered.
+const BOARDS: SpriteDef = {
+  id: 'tile-boards',
+  kind: 'tile',
+  width: TILE_PIXELS,
+  height: TILE_PIXELS,
+  legend: { v: 'wood.0', w: 'wood.1', x: 'wood.2', y: 'wood.3' },
+  animations: {
+    still: [
+      grid(`
+        yyyyyyyyyyyyyyyyyyyvyyyyyyyyyyyy
+        xxxxxxxxxxxxxxxxxxxvxxxxxxxxxxxx
+        xxxxxxxxxxxxxxxxxxxvxxxxwxxxxxxx
+        xxxxxwxxxxxxxxxxxxxvxxxxxxxxxxxx
+        xxxxxxxxxxxxxxxxxxxvxxxxxxxxxxxx
+        xxxxxxxxxxxxxxxxxxxvxxxxxxxxxxxx
+        xxxxxxxxxxxwxxxxxxxvxxxxxxxxxxxx
+        wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+        yyyyyyyvyyyyyyyyyyyyyyyyyyyyyyyy
+        xxxxxxxvxxxxxxxxxxxxxxxxxxxxwxxx
+        xxxxxxxvxxxxxxxxxwxxxxxxxxxxxxxx
+        xxxxxxxvxxxxxxxxxxxxxxxxxxxxxxxx
+        xxxxxxxvxxxxxxxxxxxxxxxxxxxxxxxx
+        xxxwxxxvxxxxxxxxxxxxxxxxxxxxxxxx
+        xxxxxxxvxxxxxxxxxxxxxxxxxxwxxxxx
+        wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+        yyyyyyyyyyyyyyyyyyyyyyyyyyyvyyyy
+        xxxxxxxxxxxxxxxxxxxxxxxxxxxvxxxx
+        xxxxxxxxxxwxxxxxxxxxxxxxxxxvxxxx
+        xxxxxxxxxxxxxxxxxxxxxxxxxxxvxxxx
+        xxxxxxxxxxxxxxxxxxxxwxxxxxxvxxxx
+        xxxxxxxxxxxxxxxxxxxxxxxxxxxvxxxx
+        xxxxxwxxxxxxxxxxxxxxxxxxxxxvxxxx
+        wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+        yyyyyyyyyyyyyvyyyyyyyyyyyyyyyyyy
+        xxxxxxxxxxxxxvxxxxxxxxxxxxxxxxxx
+        xxxxxxxxxxxxxvxxxxxxxxxwxxxxxxxx
+        xxxxxxxxwxxxxvxxxxxxxxxxxxxxxxxx
+        xxxxxxxxxxxxxvxxxxxxxxxxxxxxxxxx
+        xxxxxxxxxxxxxvxxxxxxxxxxxxxxwxxx
+        xxxxxxxxxxxxxvxxxxxxxxxxxxxxxxxx
+        wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+      `),
+    ],
+  },
+};
 export const TERRAIN_SPRITES: readonly SpriteDef[] = [
+  BOARDS,
   GRASS,
   GRASS_TUFTS,
   GRASS_WEED,
@@ -1240,6 +1288,7 @@ export const TILE_RAMPS: Readonly<Record<number, TerrainRampId>> = {
   [WALL_TILE]: 'rock',
   [MARSH_TILE]: 'marsh',
   [MASONRY_TILE]: 'rock',
+  [BOARDS_TILE]: 'path',
 };
 
 /**
@@ -1262,6 +1311,7 @@ export const TILE_SPRITES: Readonly<Record<number, string>> = {
   [WALL_TILE]: WALL.id,
   [MARSH_TILE]: MARSH.id,
   [MASONRY_TILE]: MASONRY.id,
+  [BOARDS_TILE]: BOARDS.id,
 };
 
 /**
@@ -1276,4 +1326,5 @@ export const TILE_VARIANTS: Readonly<Record<number, readonly string[]>> = {
   [WALL_TILE]: [WALL.id, WALL_JUMBLED.id, WALL_SCREE.id],
   [MARSH_TILE]: [MARSH.id, MARSH_POOLED.id, MARSH_TUSSOCKS.id],
   [MASONRY_TILE]: [MASONRY.id, MASONRY_CRACKED.id, MASONRY_WORN.id],
+  [BOARDS_TILE]: [BOARDS.id],
 };

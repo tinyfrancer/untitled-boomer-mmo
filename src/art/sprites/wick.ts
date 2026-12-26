@@ -187,3 +187,10 @@ export const WICK_CALLING: SpriteDef = {
   legend: LEGEND,
   animations: { loop: CALLING },
 };
+
+/** A light in the fen that is nobody: the same shape, gone green, and it wants you nearer. */
+export const WISP: SpriteDef = {
+  ...WICK_CALLING,
+  id: 'wisp',
+  legend: { a: 'nature.1', b: 'nature.2', c: 'nature.3', d: 'nature.4', w: 'bone.4' },
+};

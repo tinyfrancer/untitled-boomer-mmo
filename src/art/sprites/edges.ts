@@ -1,4 +1,5 @@
 import {
+  BOARDS_TILE,
   GRASS_TILE,
   MARSH_TILE,
   MASONRY_TILE,
@@ -295,6 +296,17 @@ const MASONRY_UNDER_GRASS: EdgeStyle = {
   upper: { north: 'upper.0', south: 'upper.1', east: 'upper.1', west: 'upper.3' },
 };
 
+/** The step of a door: boards laid square over the end of the road. */
+const PATH_UNDER_BOARDS: EdgeStyle = {
+  reach: 2,
+  wander: 0.5,
+  span: 16,
+  grain: 0,
+  rounding: 0,
+  lower: { north: ['lower.0', 'lower.1'], west: ['lower.1'], east: [], south: [] },
+  upper: { south: 'upper.0', east: 'upper.1', north: 'upper.3', west: 'upper.3' },
+};
+
 /**
  * A vault's wall where the hill is packed up behind it (decision 119): rock
  * ragged over the back of the dressed stone, and the stone's courses darkened a
@@ -381,11 +393,15 @@ export const EDGES: readonly { lower: number; upper: number; style: EdgeStyle }[
   { lower: MARSH_TILE, upper: SAND_TILE, style: MARSH_UNDER_SAND },
   { lower: WATER_TILE, upper: MARSH_TILE, style: WATER_UNDER_MARSH },
   { lower: WALL_TILE, upper: STONE_TILE, style: WALL_UNDER_STONE },
+  { lower: WALL_TILE, upper: SAND_TILE, style: WALL_UNDER_STONE },
   { lower: WALL_TILE, upper: WATER_TILE, style: WALL_UNDER_WATER },
   { lower: WATER_TILE, upper: STONE_TILE, style: WATER_UNDER_STONE },
   { lower: STONE_TILE, upper: SAND_TILE, style: STONE_UNDER_SAND },
   { lower: MASONRY_TILE, upper: STONE_TILE, style: MASONRY_UNDER_STONE },
   { lower: MASONRY_TILE, upper: GRASS_TILE, style: MASONRY_UNDER_GRASS },
+  { lower: MASONRY_TILE, upper: PATH_TILE, style: MASONRY_UNDER_GRASS },
+  { lower: PATH_TILE, upper: BOARDS_TILE, style: PATH_UNDER_BOARDS },
+  { lower: MASONRY_TILE, upper: BOARDS_TILE, style: MASONRY_UNDER_STONE },
   { lower: STONE_TILE, upper: PATH_TILE, style: STONE_UNDER_PATH },
   { lower: MASONRY_TILE, upper: WALL_TILE, style: MASONRY_UNDER_ROCK },
   { lower: MASONRY_TILE, upper: WATER_TILE, style: MASONRY_UNDER_WATER },

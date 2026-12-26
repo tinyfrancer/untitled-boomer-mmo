@@ -1,7 +1,4 @@
-import type { Look } from '../data/looks';
-import type { Gear } from '../systems/InventorySystem';
-import type { ClassId, HairColourId, SkinToneId } from '../types/ids';
-import { compileFrame } from './compile';
+import type { ClassId, HairColourId, HairstyleId, SkinToneId } from '../types/ids';
 import {
   isFacingFrames,
   refitted,
@@ -47,7 +44,7 @@ import {
   type Garment,
 } from './sprites/people';
 import { QUIVER } from './sprites/weapons';
-import { offhandAs, wieldedAs, wornAs, type Offhand, type Wield, type Worn } from './wardrobe';
+import type { Offhand, Wield, Worn } from './wardrobe';
 
 /**
  * A person put together from what they are (decision 107): the figure in a
@@ -65,6 +62,22 @@ import { offhandAs, wieldedAs, wornAs, type Offhand, type Wield, type Worn } fro
  * rare; everyone else's once, at boot.
  */
 
+/** What somebody is made in: a skin, a hair colour and a way of wearing it. */
+export interface Look {
+  skin: SkinToneId;
+  hair: HairColourId;
+  hairstyle: HairstyleId;
+}
+
+/** What each slot holds. */
+export interface Outfit {
+  helmet: Worn | null;
+  chest: Worn | null;
+  legs: Worn | null;
+  weapon: Wield | null;
+  offhand: Offhand | null;
+}
+
 /** A person as they are drawn: garment, look, and what each slot holds. */
 export interface Getup {
   /** The garment under everything, what it is dyed, and whether it reaches the ankles. */
@@ -72,11 +85,11 @@ export interface Getup {
   cloth: SharedRampId;
   robed: boolean;
   look: Look;
-  helmet: (Worn & { ramp: SharedRampId }) | null;
-  chest: (Worn & { ramp: SharedRampId }) | null;
-  legs: (Worn & { ramp: SharedRampId }) | null;
+  helmet: Worn | null;
+  chest: Worn | null;
+  legs: Worn | null;
   weapon: Wield | null;
-  offhand: (Offhand & { ramp: SharedRampId }) | null;
+  offhand: Offhand | null;
   /** Anything else on the body over the garment: an apron, a goblin's ears. */
   extra?: PerView;
   /** What a cloak is dyed, when the chest has one; crimson unless it says. */
@@ -119,16 +132,8 @@ const SHADED_FACE: Readonly<Record<string, string>> = { d: 'c', c: 'b' };
 const LIT_EYES: Readonly<Record<string, string>> = { e: 'K' };
 
 /** The player: their class's garment, their look, and what they have on. */
-export function playerGetup(classId: ClassId, look: Look, gear: Gear): Getup {
-  return {
-    ...CLASS_DRESS[classId],
-    look,
-    helmet: wornAs(gear.helmet),
-    chest: wornAs(gear.chest),
-    legs: wornAs(gear.pants),
-    weapon: wieldedAs(gear.weapon),
-    offhand: offhandAs(gear.offhand),
-  };
+export function playerGetup(classId: ClassId, look: Look, outfit: Outfit): Getup {
+  return { ...CLASS_DRESS[classId], look, ...outfit };
 }
 
 /** Every part a slot puts on, dyed into that slot's ramp. */
@@ -430,22 +435,6 @@ const SHOOT: Moment[] = [
 export const PLAYER_SPRITE = 'player';
 
 /** The player as they stand: their class, their look, and what they have on. */
-export function playerSprite(classId: ClassId, look: Look, gear: Gear): SpriteDef {
-  return getupSprite(PLAYER_SPRITE, playerGetup(classId, look, gear));
-}
-
-/**
- * A person standing facing the viewer, as pixels: the picture the creation
- * screen shows of a class in a look, drawn by the same compile the world's are.
- */
-export function portrait(getup: Getup): {
-  width: number;
-  height: number;
-  pixels: Uint8ClampedArray;
-} {
-  const def = standingSprite('portrait', getup);
-  const idle = def.animations.idle;
-  const frame = idle && 'down' in idle ? idle.down[0] : undefined;
-  if (!frame) throw new Error('a person stands facing the viewer');
-  return { width: def.width, height: def.height, pixels: compileFrame(def, frame, 'open') };
+export function playerSprite(classId: ClassId, look: Look, outfit: Outfit): SpriteDef {
+  return getupSprite(PLAYER_SPRITE, playerGetup(classId, look, outfit));
 }

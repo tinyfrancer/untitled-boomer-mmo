@@ -17,6 +17,8 @@ export const MARSH_TILE = 6;
 // drawn as coursed blocks rather than boulders, since a ruin drawn in rock
 // reads as an outcrop.
 export const MASONRY_TILE = 7;
+// Planks: the floor of the one room in the game with a roof on it.
+export const BOARDS_TILE = 8;
 
 // Tiles nothing can walk over. CollisionSystem blocks exactly these,
 // so adding a walkable tile needs no change there — only a blocking one does.
@@ -36,22 +38,5 @@ export const TILE_IDS: readonly number[] = [
   WALL_TILE,
   MARSH_TILE,
   MASONRY_TILE,
+  BOARDS_TILE,
 ];
-
-export interface TileRect {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-}
-
-/** Paints an inclusive rectangle of tiles, skipping anything off the map. */
-export function paintRect(map: number[][], rect: TileRect, tile: number): void {
-  for (let row = rect.top; row <= rect.bottom; row += 1) {
-    const line = map[row];
-    if (!line) continue;
-    for (let col = rect.left; col <= rect.right; col += 1) {
-      line[col] = tile;
-    }
-  }
-}
