@@ -1,5 +1,3 @@
-import type { SkillIcon } from '../art/icons';
-import type { Look } from '../art/outfit';
 import type { ClassId } from '../types/ids';
 
 /**
@@ -37,6 +35,21 @@ export type Effect =
   | { kind: 'shout'; ms: number; r: number }
   | { kind: 'dash'; length: number; hasteMs: number; shield: number };
 
+/** What is on a button: each is drawn in `ink/icons.ts`. */
+export type SkillIcon =
+  | 'fireball'
+  | 'mana-shield'
+  | 'mend'
+  | 'firestorm'
+  | 'power-slash'
+  | 'battle-fury'
+  | 'second-wind'
+  | 'crushing-blow'
+  | 'aimed-shot'
+  | 'rapid-fire'
+  | 'field-dressing'
+  | 'piercing-shot';
+
 export interface Skill {
   icon: SkillIcon;
   name: string;
@@ -55,7 +68,6 @@ export interface Skill {
 export interface Kit {
   name: string;
   how: string;
-  face: Look;
   hp: number;
   power: number;
   reach: number;
@@ -70,7 +82,6 @@ export const KIT: Record<ClassId, Kit> = {
   warrior: {
     name: 'Warrior',
     how: 'Swings on the move',
-    face: { skin: 'tan', hair: 'black', hairstyle: 'bearded' },
     hp: 104,
     power: 26,
     reach: 66,
@@ -125,7 +136,6 @@ export const KIT: Record<ClassId, Kit> = {
   wizard: {
     name: 'Wizard',
     how: 'Stands to cast',
-    face: { skin: 'fair', hair: 'grey', hairstyle: 'long' },
     hp: 84,
     power: 27,
     reach: 270,
@@ -178,7 +188,6 @@ export const KIT: Record<ClassId, Kit> = {
   ranger: {
     name: 'Ranger',
     how: 'Stands to shoot',
-    face: { skin: 'deep', hair: 'red', hairstyle: 'long' },
     hp: 92,
     power: 26,
     reach: 285,

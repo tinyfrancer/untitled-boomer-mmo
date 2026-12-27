@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCKING_TILES } from '../../src/data/tiles';
-import { SPRITES } from '../../src/art/index';
+import { ART } from '../../src/ink/art';
 import { PLACES, layOut, type PlaceId } from '../../src/run/layouts';
 import { newHero, pickFinds } from '../../src/run/gear';
 import { REGIONS, seeded } from '../../src/run/road';
@@ -83,15 +83,11 @@ describe.each(ids)('%s', (id) => {
     }
   });
 
-  it('draws only what there is a sprite for', () => {
-    const drawn = new Set(
-      SPRITES.flatMap((def) => [
-        def.id,
-        ...Object.keys(def.variants ?? {}).map((v) => `${def.id}@${v}`),
-      ]),
-    );
-    for (const prop of layout.props) expect(drawn.has(prop.sprite), prop.sprite).toBe(true);
-    for (const person of layout.people) expect(drawn.has(person.id), person.id).toBe(true);
+  it('is printed, with everybody in it', () => {
+    const art = ART.places[id];
+    // The plate covers the floor and more: whatever is past its edge is black.
+    expect(art.w / art.px).toBeGreaterThan(layout.width / 70);
+    for (const person of layout.people) expect(ART.sheets[person.id], person.id).toBeDefined();
   });
 
   it('has a hidden thing near enough to somewhere you can stand', () => {

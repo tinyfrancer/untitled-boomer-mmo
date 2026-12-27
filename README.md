@@ -1,4 +1,4 @@
-# Untitled Boomer MMO
+# Candle Coast: Nightfall
 
 A short dungeon run for a phone. Pick a warrior, a wizard or a ranger. You get one life. Fight through
 nine places, step off the red, put on what you find there and then, choose which way to go on, and see
@@ -31,6 +31,6 @@ npm run test
 npm run build
 ```
 
-TypeScript, [Vite](https://vite.dev/) and nothing at run time. The world is pixel art written as data and
-drawn on a canvas, and the sound is synthesised, so the game loads no image or sound files. How it is
-shaped and why is in [`CLAUDE.md`](CLAUDE.md) and [`docs/architecture/`](docs/architecture/README.md).
+TypeScript, [Vite](https://vite.dev/) and nothing at run time. The world is an ink print, made by the
+programs in [`prints/`](prints/README.md) and drawn on a canvas a place at a time, and the sound is
+synthesised. How it is shaped and why is in [`CLAUDE.md`](CLAUDE.md) and [`docs/architecture/`](docs/architecture/README.md).

@@ -14,19 +14,19 @@ A road place is a screen or so of ground, two or three lots of enemies, and then
 It can be walked out of with the fight still on, by standing in a way out a moment, and then the
 find is forfeit: pushing on hurt is always the player's decision and never the only one.
 
-| File                  | What it holds                                                                    |
-| --------------------- | -------------------------------------------------------------------------------- |
-| `run/road.ts`         | The steps, the lands, who is in each, the ways on, the seeded dice               |
-| `run/climb.ts`        | A run as plain data: setting out, arriving, going on, the wall, what is left     |
-| `run/layouts.ts`      | Every place, drawn as text                                                       |
-| `run/sim.ts`          | One place and everything that happens in it, headless                            |
-| `run/foes.ts`         | Everything that fights: a row of numbers and a function that picks its next move |
-| `run/kit.ts`          | The three classes, their buttons, and the lessons that replace one               |
-| `run/gear.ts`         | What can be found: a tier, a trick, and what it does to the numbers              |
-| `run/shapes.ts`       | The shapes a warning is drawn as and lands in, one definition for both           |
-| `run/words.ts`        | Everything anybody says                                                          |
-| `render2d/RunView.ts` | Draws all of it and decides none of it                                           |
-| `page/`, `main.ts`    | The stick, the buttons, the cards, the save and the clock                        |
+| File               | What it holds                                                                    |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `run/road.ts`      | The steps, the lands, who is in each, the ways on, the seeded dice               |
+| `run/climb.ts`     | A run as plain data: setting out, arriving, going on, the wall, what is left     |
+| `run/layouts.ts`   | Every place, drawn as text                                                       |
+| `run/sim.ts`       | One place and everything that happens in it, headless                            |
+| `run/foes.ts`      | Everything that fights: a row of numbers and a function that picks its next move |
+| `run/kit.ts`       | The three classes, their buttons, and the lessons that replace one               |
+| `run/gear.ts`      | What can be found: a tier, a trick, and what it does to the numbers              |
+| `run/shapes.ts`    | The shapes a warning is drawn as and lands in, one definition for both           |
+| `run/words.ts`     | Everything anybody says                                                          |
+| `ink/view.ts`      | Draws all of it and decides none of it                                           |
+| `page/`, `main.ts` | The stick, the buttons, the cards, the save and the clock                        |
 
 ## Rules that hold everywhere
 
@@ -42,8 +42,8 @@ find is forfeit: pushing on hurt is always the player's decision and never the o
   it), so the choice is never which number is bigger.
 - **What is left for the next hero is a trick with none of its numbers**, so a new run starts with an
   idea and not a head start.
-- **`sim.ts` knows nothing of drawing**, and `RunView.ts` writes nothing to the sim. The art is to be
-  redrawn as one style with Hearth and Harbour; only `art/` and `render2d/` should have to change.
+- **`sim.ts` knows nothing of drawing**, and `ink/view.ts` writes nothing to the sim. That is what let the art
+  be swapped whole (decision 152).
 
 ## What there is to come back to
 
