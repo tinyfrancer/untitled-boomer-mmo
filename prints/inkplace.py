@@ -34,7 +34,7 @@ LAND={
 'road':dict(over={'MASON':T(('2e3050','575a80','9396ac'),('6a4040','b27a5a','f0c08a')),'SLAB':T(('33365a','5f6488','98a0b6'),('70483f','bc8660','f4c78e'))},sun=.66,sky=.18),
 'mill':dict(moon=.56,sky=.17),'fen':dict(over={'WATER':T(('0a1226','101f36','244a5c'),('2a1f28','553428','a86c3c'))},moon=.52,sky=.19),
 'greyford':dict(moon=.36,sky=.17),'deep':dict(moon=.24,sky=.14,over={'ROCKF':T(('24304e','3e4f74','6d84a0'),('5a3a3f','a8705a','efb981')),'ROCK':T(('1c2542','34446a','6078a0'),('4d2f3a','935d4e','e0a06f')),'WATER':T(('0a1226','12253e','2a5670'),('2a1f28','553428','a86c3c'))}),
-'cellar':dict(moon=.20,sky=.13),'barrow':dict(moon=.24,sky=.14,over={'WATER':T(('0c1a34','143850','37808a'),('3a2a30','70483a','c98a55'))}),'inn':dict(moon=.0,sky=.19)}
+'cellar':dict(moon=.20,sky=.13),'grotto':dict(moon=.30,sky=.15,over={'ROCKF':T(('23405a','3f6a80','74a3ac'),('5a3a3f','a8705a','efb981')),'ROCK':T(('16283e','2b4a62','5f8ea0'),('4a2f38','8f5b4c','dc9f70')),'SAND':T(('3d4566','737f9c','b1b9bd'),('8a5444','d0935f','f8d092')),'WATER':T(('0a1c38','12375a','3f8a9c'),('2f2832','66463c','c4905a'))}),'barrow':dict(moon=.24,sky=.14,over={'WATER':T(('0c1a34','143850','37808a'),('3a2a30','70483a','c98a55'))}),'inn':dict(moon=.0,sky=.19)}
 HATCH=[M[k] for k in 'GRASS PATH SAND ROCK ROCKF MASON MARSH BOARD LEAF BARK SLAB MCOB PLAS TIMB WILLOW THATCH HIDE MUD DRESSED BANNER REED'.split()]+[18]
 SMOOTH=[M[k] for k in 'GRASS PATH SAND MARSH MUD LEAF WILLOW HERB BOG'.split()]+[17]
 class G:pass
@@ -127,6 +127,8 @@ if __name__=='__main__':
     g=prep(B.copy(),px);ims=[]
     for lamp in(0,1):
         W,C=lights(g,land,lamp);im=draw(g,W,C,land,lamp);ims.append((im,g.wk.copy()))
+    if os.environ.get('SEA'): # only the water, cut out: it is laid over the ground it covers
+        a=cv2.GaussianBlur((g.m==17).astype('f4'),(0,0),.8);save(np.dstack([ims[0][0],np.clip(a*2-.5,0,1)]),f'{o}/{pid}-sea.webp',80);print(pid,'sea',os.path.getsize(f'{o}/{pid}-sea.webp')//1024);sys.exit()
     litter(ims,g,reg,seed,px);save(ims[0][0],f'{o}/{pid}.webp');save(ims[1][0],f'{o}/{pid}-lamp.webp');floor=[i[0] for i in ims];del g
     g=prep(A.copy(),px);full=[]
     for lamp in(0,1):

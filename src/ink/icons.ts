@@ -1,5 +1,6 @@
 import type { Find } from '../run/gear';
 import { LESSONS, type Skill } from '../run/kit';
+import type { TwistId } from '../run/twists';
 import { ART, printUrl } from './art';
 
 /** The small prints the page itself uses: what is on a button, what a sign promises, and a find on a card. */
@@ -28,6 +29,15 @@ export const MARK: Record<string, string> = {
 };
 MARK.sack = `<path d="M17 14c-8 6-13 15-11 23 2 7 34 7 36 0 2-8-3-17-11-23z" fill="#d9a55c" ${O}/><path d="M15 5c6 3 12 3 18 0l-3 9H18z" fill="#f0cf8f" ${O}/><path d="M15 14h18" stroke="#8f1230" stroke-width="4" stroke-linecap="round"/><path d="M12 32c1-5 3-8 6-11" stroke="${P}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M27 41c6 0 11-2 13-5M31 24c2 3 4 6 4 10" stroke="#0b0d1c" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
 MARK.meal = `<path d="M4 24h40c0 11-7 18-20 18S4 35 4 24z" fill="#b9732a" ${O}/><ellipse cx="24" cy="24" rx="20" ry="7" fill="#f0b13a" ${O}/><path d="M14 23l6-2M24 26l7-3M30 21l4 1" stroke="#8f1230" stroke-width="3" stroke-linecap="round"/><path d="M16 14c-3-4 3-5 0-10M25 14c-3-4 3-5 0-10M34 14c-3-4 3-5 0-10" stroke="${P}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+/** What each twist is pressed as. */
+export const TWIST_MARKS: Record<TwistId, string> = {
+  angry: `<path d="M24 3l5 9 9-6-1 11 9 2-7 7 7 7-10 2 0 10-9-5-6 6-4-8-10 3 3-10-8-5 8-5-5-9 10 0z" fill="#ff6a3c" ${O}/><path d="M14 20l8 5M34 20l-8 5" stroke="#0b0d1c" stroke-width="4.5" stroke-linecap="round"/><path d="M17 35c3-5 11-5 14 0" stroke="#0b0d1c" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  // Thick with it: a skull with a plate over the crown.
+  skulls: `<path d="M24 7C13 7 6 14 7 24c0 5 2 8 5 10l1 8h22l1-8c3-2 5-5 5-10C42 14 35 7 24 7z" fill="#fffdf0" ${O}/><path d="M7 20C5 8 14 2 24 2s19 6 17 18c-10-4-24-4-34 0z" fill="#9fb4c4" ${O}/><path d="M24 3v14" stroke="#0b0d1c" stroke-width="3"/><path d="M14 27c2-4 7-3 8 0 0 4-7 6-8 0zM34 27c-2-4-7-3-8 0 0 4 7 6 8 0z" fill="#0b0d1c"/><path d="M20 36v5M28 36v5" stroke="#0b0d1c" stroke-width="2.5"/>`,
+  company: MARK.skull!,
+  rations: `<path d="M8 6c-3 10 0 16 6 18l-2 20h7l-1-20c6-2 8-8 4-18" fill="none" stroke="#0b0d1c" stroke-width="7" stroke-linejoin="round"/><path d="M8 6c-3 10 0 16 6 18l-2 20h7l-1-20c6-2 8-8 4-18M15 6v14" fill="none" stroke="${P}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><path d="M27 30c0-8 7-13 16-11 2 9-1 18-9 19-5 0-7-3-7-8z" fill="#e0833a" ${O}/><path d="M28 38l-4 5" stroke="#0b0d1c" stroke-width="7" stroke-linecap="round"/><path d="M28 38l-4 5" stroke="${P}" stroke-width="3" stroke-linecap="round"/>`,
+  lamps: `<path d="M16 9c0-8 16-8 16 0" fill="none" stroke="#0b0d1c" stroke-width="4"/><path d="M12 10h24v6H12zM11 38h26v6H11z" fill="#9fb4c4" ${O}/><path d="M14 16h20v22H14z" fill="#2b3350" ${O}/><path d="M20 32c2-3 1-5 4-9 0 3 4 5 3 9" fill="none" stroke="#8fa3b8" stroke-width="3" stroke-linecap="round"/><path d="M5 5l38 38" stroke="#0b0d1c" stroke-width="7" stroke-linecap="round"/><path d="M5 5l38 38" stroke="#e3202b" stroke-width="3" stroke-linecap="round"/>`,
+};
 export const svg = (inner: string): string =>
   `<svg viewBox="0 0 48 48" aria-hidden="true">${inner}</svg>`;
 

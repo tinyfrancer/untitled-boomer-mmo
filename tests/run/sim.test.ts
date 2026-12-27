@@ -269,6 +269,54 @@ describe('his door', () => {
   });
 });
 
+describe('the tide', () => {
+  const cave = (): Sim =>
+    place('grotto', {
+      lots: [],
+      fixed: { k: 'deckhand', K: 'monkey', o: 'crab', O: 'monkey', b: 'brinebeard' },
+    });
+  /** Runs it on until the sea does this, with nobody about to mind. */
+  const until = (sim: Sim, state: string): number => {
+    for (const foe of sim.foes) foe.hp = foe.kind === 'brinebeard' ? foe.hp : 0;
+    let ms = 0;
+    while (sim.tide!.state !== state && ms < 90_000) {
+      sim.update(16, STILL);
+      ms += 16;
+    }
+    expect(sim.tide!.state).toBe(state);
+    return ms;
+  };
+
+  it('is only in the grotto', () => {
+    expect(place('road-1').tide).toBeNull();
+    expect(cave().tide).not.toBeNull();
+  });
+
+  it('is red for a good three seconds before it is anywhere', () => {
+    const sim = cave();
+    until(sim, 'coming');
+    const { hp } = sim.hero;
+    expect(until(sim, 'in')).toBeGreaterThan(3000);
+    // Where the run starts is stone, and stays out of it.
+    expect(sim.hero.hp).toBe(hp);
+  });
+
+  it('knocks whoever is still on the sand about, and slows them', () => {
+    const sim = cave();
+    until(sim, 'coming');
+    const wet = [...Array(400).keys()]
+      .map((i) => ({ x: ((i % 20) + 8.5) * 64, y: (Math.floor(i / 20) + 8.5) * 64 }))
+      .find((at) => sim.tide!.low(at))!;
+    sim.player.x = wet.x;
+    sim.player.y = wet.y;
+    const { hp } = sim.hero;
+    until(sim, 'in');
+    pass(sim, 64);
+    expect(sim.hero.hp).toBeLessThan(hp);
+    expect(sim.tide!.over(sim.player)).toBe(true);
+  });
+});
+
 describe('what is worn', () => {
   it('stands up once from the blow that should have ended it', () => {
     const hero = newHero('warrior');

@@ -57,6 +57,20 @@ describe('what is kept', () => {
     expect(load()).toEqual(kept);
   });
 
+  it('gives a save from before the twists an empty row of them, and leaves its run alone', () => {
+    const older: Partial<ReturnType<typeof fresh>> = fresh();
+    delete older.twist;
+    delete older.twists;
+    const run = setOut('ranger', 4, 1, null);
+    localStorage.setItem(KEY, JSON.stringify({ ...older, runs: 12, run }));
+    const kept = load();
+    expect(kept.runs).toBe(12);
+    expect(kept.run).toEqual(run);
+    expect(kept.run).not.toHaveProperty('twist');
+    expect(kept.twist).toEqual({ warrior: null, wizard: null, ranger: null });
+    expect(kept.twists).toEqual({ warrior: [], wizard: [], ranger: [] });
+  });
+
   it('writes a thing down once a run, and says it is new', () => {
     const kept = fresh();
     const run = setOut('warrior', 1, 0, null);

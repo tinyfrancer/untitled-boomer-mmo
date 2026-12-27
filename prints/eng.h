@@ -1,5 +1,9 @@
 #pragma once
+#ifdef SHIP
+#include "fig2.h"
+#else
 #include "fig.h"
+#endif
 #include <functional>
 #include <cstring>
 #include <unistd.h>

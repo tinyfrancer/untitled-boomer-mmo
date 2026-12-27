@@ -74,9 +74,10 @@ def one(job):
         im,x,y=trim(colour(b,ramp,glow),ax-x0,A-y0)
         im=down(im,k);o.append((v,im,round(x*k,1),round(y*k,1),t,d,f))
     return o
+SHIP=('deckhand','monkey','brinebeard')
 def frames(who,extra,env=None):
     px=int(os.environ.get('PXM',0)) or (136 if who.startswith('big') or who=='hollis' else 160)
-    p=subprocess.Popen(['./cast',who]+extra,stdout=subprocess.PIPE)
+    p=subprocess.Popen(['./ship' if who in SHIP else './cast',who]+extra,stdout=subprocess.PIPE)
     while True:
         b=p.stdout.read(32)
         if len(b)<32:break

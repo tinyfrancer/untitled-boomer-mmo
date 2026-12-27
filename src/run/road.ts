@@ -1,14 +1,15 @@
 import type { FoeKind } from './foes';
 import type { FindKind, Hero, ThingId } from './gear';
 import type { PlaceId } from './layouts';
+import { TWISTS, type Twist, type TwistId } from './twists';
 
 /**
- * The shape of a run: three places on the road, the Cellar, a night's rest at
- * Greyford, three more, the Barrow. Between any two you are shown two ways on
- * and what each has, and walk down the one you want.
+ * The shape of a run: three places on the road, the Cellar or the Grotto, a
+ * night's rest at Greyford, three more, the Barrow. Between any two you are
+ * shown two ways on and what each has, and walk down the one you want.
  */
 export type RegionId =
-  'strand' | 'cut' | 'road' | 'mill' | 'fen' | 'deep' | 'cellar' | 'greyford' | 'barrow';
+  'strand' | 'cut' | 'road' | 'mill' | 'fen' | 'deep' | 'cellar' | 'grotto' | 'greyford' | 'barrow';
 
 /** Who comes, in the order they come: each lot turns up as the last runs out. */
 export type Lots = readonly (readonly FoeKind[])[];
@@ -147,6 +148,7 @@ export const REGIONS: Record<RegionId, Region> = {
     big: [['big-crawler'], ['miner', 'miner'], ['miner', 'crawler']],
   },
   cellar: { name: "The Cutthroat's Cellar", places: ['cellar'], fights: [] },
+  grotto: { name: "Brinebeard's Grotto", places: ['grotto'], fights: [] },
   greyford: { name: 'Greyford', places: ['greyford'], fights: [] },
   barrow: { name: 'The Sunken Barrow', places: ['barrow'], fights: [] },
 };
@@ -154,6 +156,7 @@ export const REGIONS: Record<RegionId, Region> = {
 const NEAR: readonly RegionId[] = ['strand', 'cut', 'road'];
 const FAR: readonly RegionId[] = ['mill', 'fen', 'deep'];
 
+/** Half way: down one of the two dungeons on this side of Greyford. */
 export const CELLAR_STEP = 3;
 export const REST_STEP = 4;
 export const BARROW_STEP = 8;
@@ -190,6 +193,8 @@ export interface Run {
   open: ThingId[];
   /** Everything worn so far, for the book. */
   worn: ThingId[];
+  /** The one thing harder it went out with, if it asked for one. */
+  twist?: TwistId;
 }
 
 export function seeded(seed: number): () => number {
@@ -237,11 +242,18 @@ export function firstStop(seed: number): Stop {
 }
 
 /** The ways on from here. */
-export function waysOn(run: Pick<Run, 'seed' | 'stop' | 'been' | 'finds' | 'night'>): Stop[] {
+export function waysOn(
+  run: Pick<Run, 'seed' | 'stop' | 'been' | 'finds' | 'night' | 'twist'>,
+): Stop[] {
   const step = run.stop.step + 1;
   if (step >= STEPS) return [];
   const rng = dieFor(run, step, 0);
-  if (step === CELLAR_STEP) return [stopAt(step, 'cellar', [], false, null, rng)];
+  if (step === CELLAR_STEP) {
+    const both = (['cellar', 'grotto'] as const).map((region) =>
+      stopAt(step, region, [], false, null, rng),
+    );
+    return rng() < 0.5 ? both : both.reverse();
+  }
   if (step === REST_STEP) return [stopAt(step, 'greyford', [], false, null, rng)];
   if (step === BARROW_STEP) return [stopAt(step, 'barrow', [], false, null, rng)];
   const act = step < CELLAR_STEP ? NEAR : FAR;
@@ -257,7 +269,7 @@ export function waysOn(run: Pick<Run, 'seed' | 'stop' | 'been' | 'finds' | 'nigh
   );
   const one = wanted.splice(Math.floor(rng() * wanted.length), 1)[0]!;
   const two = wanted[Math.floor(rng() * wanted.length)]!;
-  const every = run.night >= 5;
+  const every = run.night >= 5 || (run.twist ? (TWISTS[run.twist] as Twist).skulls : false);
   const skull = step === 1 ? -1 : rng() < 0.75 ? (rng() < 0.5 ? 0 : 1) : -1;
   return [
     stopAt(step, first, run.been, (every || skull === 0) && one !== 'mend', one, rng),
@@ -266,15 +278,18 @@ export function waysOn(run: Pick<Run, 'seed' | 'stop' | 'been' | 'finds' | 'nigh
 }
 
 /** Who is waiting at a stop, in the lots they come in. */
-export function comers(stop: Stop, night: number): FoeKind[][] {
+export function comers(stop: Stop, night: number, twist?: TwistId): FoeKind[][] {
   const region = REGIONS[stop.region];
   const along = stop.step < CELLAR_STEP ? stop.step : stop.step - REST_STEP - 1;
   const set = stop.hard && region.big ? region.big : (region.fights[along] ?? []);
   // From the second night there is one more in the last lot of them. A
   // skull is more enough, until the last night.
-  return set.map((lot, i) =>
-    night >= 1 && (!stop.hard || night === 5) && i === set.length - 1
-      ? [...lot, lot[lot.length - 1]!]
-      : [...lot],
-  );
+  const more = night >= 1 && (!stop.hard || night === 5) ? 1 : 0;
+  // Bad Company is one more in every lot of them, and never two of the big one.
+  const company = stop.hard && twist && (TWISTS[twist] as Twist).skulls;
+  return set.map((lot, i) => [
+    ...lot,
+    ...(company ? [(set[i + 1] ?? lot).at(-1)!] : []),
+    ...(more && i === set.length - 1 ? [lot.at(-1)!] : []),
+  ]);
 }

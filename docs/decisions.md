@@ -4032,3 +4032,22 @@ Version 2's plan (`docs/archive/v2/`) stops here with its later phases unbuilt.
 - **Each blow lands harder**, since there are fewer and all can be seen. Without that nobody ever lost.
 - **The warrior starts with 90 health and not 104**: ordinary swings were what the extra was for.
 - **The nights get harder by how hard things hit** and not by how many there are.
+
+## 154. A third dungeon with a tide in it, and a harder run for whoever asks for one
+
+**2026-12-27 · the user, of five additions offered once both games had been cut back: "All five". Two are this game's**
+
+- **Brinebeard's Grotto stands beside the Cellar**, half way, and the player walks to one or the
+  other. **Rejected:** a tenth step, which makes every run longer; the dice choosing, which takes a
+  choice away.
+- **Its one idea is that the floor changes.** The sand floods on a clock and is red first, so it is
+  read as any blow is. **Rejected:** deep water that kills, which is a run lost to a clock.
+- **It costs about what the Cellar does**, to win and in time, measured with the same bots.
+- **Its weapons are its own** (one a class, from the captain), so there is a reason to go back.
+- **A twist is asked for, never dealt.** **Rejected:** a different one each day, which is a thing to
+  log in for.
+- **None of them makes anything quicker or hides a warning**, after decision 153. Enemies off
+  balance for less time was tried and dropped: it made no odds to anybody.
+- **It pays in better finds on the road**, not in anything kept, so nobody has to take one.
+- **It takes no place of the nights.** A twist can be had on any of them, and is ticked off a class
+  at a time on the card.

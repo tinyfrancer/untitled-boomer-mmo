@@ -15,6 +15,7 @@ import {
   stats,
   wear,
   type ArmsId,
+  type Find,
   type FindKind,
   type SuitId,
 } from '../../src/run/gear';
@@ -28,6 +29,7 @@ import {
   waysOn,
   type Run,
 } from '../../src/run/road';
+import { TWIST_IDS, TWIST_PAYS, type TwistId } from '../../src/run/twists';
 
 const again = (run: Run): Run => JSON.parse(JSON.stringify(run)) as Run;
 
@@ -43,7 +45,7 @@ describe('the road', () => {
         regions.push(run.stop.region);
       }
       expect(regions).toHaveLength(STEPS);
-      expect(regions[CELLAR_STEP]).toBe('cellar');
+      expect(['cellar', 'grotto']).toContain(regions[CELLAR_STEP]);
       expect(regions[REST_STEP]).toBe('greyford');
       expect(regions[STEPS - 1]).toBe('barrow');
     }
@@ -56,7 +58,9 @@ describe('the road', () => {
         const ways = waysOn(run);
         if (ways.length === 2) {
           expect(ways[0]!.region).not.toBe(ways[1]!.region);
-          expect(ways[0]!.find).not.toBe(ways[1]!.find);
+          // Half way it is a choice of dungeon, and what is in one is no secret.
+          if (ways[0]!.step === CELLAR_STEP) expect(ways[0]!.find).toBeNull();
+          else expect(ways[0]!.find).not.toBe(ways[1]!.find);
           for (const way of ways) expect(run.been).not.toContain(way.place);
         }
         goOn(run, arrive(run).sim, ways[0]!);
@@ -70,10 +74,69 @@ describe('the road', () => {
     for (const way of waysOn(run)) expect(way.hard || way.find === 'mend').toBe(true);
   });
 
+  it('offers both dungeons half way, whichever way round', () => {
+    const first = new Set<string>();
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const run = setOut('ranger', seed, 0, null);
+      while (run.stop.step < CELLAR_STEP - 1) goOn(run, arrive(run).sim, waysOn(run)[0]!);
+      const ways = waysOn(run).map(({ region }) => region);
+      expect([...ways].sort()).toEqual(['cellar', 'grotto']);
+      first.add(ways[0]!);
+    }
+    expect(first.size).toBe(2);
+  });
+
   it('sends one more of them from the second night on', () => {
     const { stop } = setOut('warrior', 3, 0, null);
     const count = (night: number): number => comers(stop, night).flat().length;
     expect(count(1)).toBeGreaterThan(count(0));
+  });
+});
+
+describe('a twist', () => {
+  const at = (step: number, twist: TwistId | null): Run => {
+    const run = setOut('warrior', 7, 0, null, 0, twist);
+    while (run.stop.step < step) goOn(run, arrive(run).sim, waysOn(run)[0]!);
+    return run;
+  };
+
+  it('is left out of a run that was not asked for one', () => {
+    expect('twist' in setOut('warrior', 7, 0, null)).toBe(false);
+  });
+
+  it.each(TWIST_IDS)('pays for %s wherever there is something to find', (twist) => {
+    for (const step of [0, CELLAR_STEP, REST_STEP]) {
+      const [plain, twisted] = [findsAt(at(step, null)), findsAt(at(step, twist))];
+      expect(twisted.length).toBe(plain.length + TWIST_PAYS.more);
+      const best = (finds: Find[]): number =>
+        Math.max(...finds.map((find) => ('tier' in find ? find.tier : 0)));
+      expect(best(twisted)).toBeGreaterThan(best(plain));
+    }
+  });
+
+  it('is worse than none: harder blows, more to put down, less from a heal', () => {
+    const plain = arrive(at(0, null)).sim;
+    const hp = (twist: TwistId): number => arrive(at(0, twist)).sim.foes[0]!.hp;
+    expect(hp('skulls')).toBeGreaterThan(plain.foes[0]!.hp);
+    expect(hp('angry')).toBe(plain.foes[0]!.hp);
+    const mended = (twist: TwistId | null): number => {
+      const { sim } = arrive(at(0, twist));
+      sim.foes.length = 0;
+      sim.hero.hp = 1;
+      sim.press('heal');
+      sim.update(16, { x: 0, y: 0 });
+      return sim.hero.hp;
+    };
+    expect(mended('rations')).toBeLessThan(mended(null));
+    const run = at(1, 'company');
+    for (const way of waysOn(run)) expect(way.hard || way.find === 'mend').toBe(true);
+    const crowd = (twist: TwistId | null): number => arrive(at(CELLAR_STEP, twist)).sim.foes.length;
+    expect(crowd('company')).toBeGreaterThan(crowd(null));
+  });
+
+  it('is on the line on the wall', () => {
+    const run = at(0, 'lamps');
+    expect(epitaph(run, arrive(run).sim, 5).twist).toBe('lamps');
   });
 });
 

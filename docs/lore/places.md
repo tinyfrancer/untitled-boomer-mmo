@@ -215,6 +215,23 @@ back of the tomb, and Hollis sold the grave goods to Greyford.
 strongbox: "That's the Company's box, and that isn't the Company's face on the gold. Put it away.
 Please."
 
+## Brinebeard's Grotto
+
+_New with the run (decision 154)._
+
+**What it is.** A sea cave under the cliffs west of the strand, its floor sand between shelves of
+rock, with the planks and barrels of a crew who have been in it a long while. Outside there is no
+tide to speak of. In here it comes up through the floor every half minute or so, waist deep, and goes
+again. At the back is the hall the captain keeps, with the ship's guns stood round it.
+
+**What it was.** A landing for the sea-wall's keepers.
+
+**People.** Captain Brinebeard, his deckhands, and their monkeys, who throw things.
+
+**Secrets.**
+
+- The figurehead off the captain's own ship, on a shelf above the water. _In game._
+
 ## Old Mill Road, levels 4-5
 
 _Rebuilt in C8 (decision 120)._

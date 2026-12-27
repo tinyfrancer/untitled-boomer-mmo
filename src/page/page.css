@@ -868,8 +868,25 @@ body:has(.spoken.up) .hint {
 .nights .cell.read {
   outline: 3px solid var(--warm);
 }
+.twists .cell svg {
+  width: 30px;
+  height: 30px;
+}
+.twists .cell {
+  font-size: 19px;
+}
+.twists .cell.won::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 8px;
+  height: 8px;
+  background: var(--wine);
+  transform: rotate(45deg);
+}
 .card.night .entry {
-  min-height: 56px;
+  min-height: 76px;
 }
 
 /* Dark, with a name on it, while the next place is got ready. */
@@ -1021,6 +1038,22 @@ body:has(.spoken.up) .hint {
   }
   .entry {
     min-height: 66px;
+  }
+  .nights {
+    margin-bottom: 6px;
+  }
+  .nights .cell {
+    height: 34px;
+  }
+  .twists .cell svg {
+    width: 26px;
+    height: 26px;
+  }
+  .card.night .entry {
+    min-height: 0;
+  }
+  .card.night p {
+    margin: 0 0 4px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

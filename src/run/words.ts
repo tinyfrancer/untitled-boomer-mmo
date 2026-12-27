@@ -26,6 +26,10 @@ export const SECRETS = {
     name: 'The Company Strongbox',
     line: "That isn't the Company's face on the gold. Put it away. Please.",
   },
+  figurehead: {
+    name: 'The Figurehead',
+    line: "She was on the front of something, once. She's still looking where it was going.",
+  },
   'bridge-keystone': {
     name: 'The Bridge Keystone',
     line: "There's a lamp cut into it. Whoever built this liked lamps as much as I do.",
@@ -85,6 +89,11 @@ export const WICK: Record<RegionId, readonly string[]> = {
     "Quietly. Whoever's at the back is listening for us.",
     "It's cold down here, and I don't mean the air.",
   ],
+  grotto: [
+    'Stand on the rock. The sand is only sand some of the time.',
+    "That's the sea, breathing. In, and then out. We want the out.",
+    "It's only water. I keep telling myself it's only water.",
+  ],
   greyford: [
     "The river talks all night. I don't mind. It's company.",
     "Somebody in this yard buys what comes up out of the old graves. I'd like a look. I don't know why.",
@@ -138,6 +147,11 @@ export const TAUNTS: Partial<Record<FoeKind, readonly string[]>> = {
     "You're not here for the ale, then.",
     'To me, lads! Earn it!',
     'I guarded one cart for them. Never again.',
+  ],
+  brinebeard: [
+    "You're dripping on my floor.",
+    'Bring the tide in, lads!',
+    'Everything that fires! Now!',
   ],
   king: ['WHO CARRIES THE LIGHT', 'TEND ME', 'THEN PUT IT OUT'],
 };

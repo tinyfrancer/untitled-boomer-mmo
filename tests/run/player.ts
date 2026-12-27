@@ -10,6 +10,7 @@ import { CLASS_IDS, KIT, SLOTS } from '../../src/run/kit';
 import { seeded } from '../../src/run/road';
 import { dist, inside } from '../../src/run/shapes';
 import { TUNE, type Danger, type Foe, type Sim } from '../../src/run/sim';
+import type { TwistId } from '../../src/run/twists';
 import type { ClassId } from '../../src/types/ids';
 
 /** How somebody plays: how long they take to see a warning, how often they miss one, how they fight. */
@@ -126,6 +127,7 @@ export function playPlace(
     return { x: (leg.x - sim.player.x) / d, y: (leg.y - sim.player.y) / d };
   };
   let strafe = 1;
+  let wave = { from: -1, ignored: false };
   while (!sim.over && sim.now < limitMs) {
     const p = sim.player;
     let move: Point = { x: 0, y: 0 };
@@ -135,7 +137,16 @@ export function playPlace(
       const s = seen.get(d)!;
       return !s.ignored && sim.now - s.at >= hand.reactMs;
     });
-    const threatened = live.some((d) => inside(d.shape, p, TUNE.grace - 22));
+    // The sea is one more thing to be off the red for, and no place to walk while it is in.
+    const { tide } = sim;
+    if (tide && tide.state === 'coming' && wave.from !== tide.since)
+      wave = { from: tide.since, ignored: rng() < hand.misses / 2 };
+    const wet =
+      tide !== null &&
+      (tide.state === 'in' ||
+        (tide.state === 'coming' && !wave.ignored && sim.now - tide.since > hand.reactMs * 2));
+    const threatened =
+      live.some((d) => inside(d.shape, p, TUNE.grace - 22)) || (wet && tide.takes(p));
     const awake = sim.foes.filter((f) => f.awake && f.state !== 'under');
     if (threatened) {
       let best = Infinity;
@@ -149,6 +160,8 @@ export function playPlace(
           )
             break;
           if (live.some((d) => inside(d.shape, at, TUNE.grace - 26))) continue;
+          if (wet && tide.low(at) && !(tide.state === 'in' && tide.takes(p) && live.length > 0))
+            continue;
           if (step < best) {
             best = step;
             move = { x: Math.cos(a), y: Math.sin(a) };
@@ -214,6 +227,14 @@ export function playPlace(
       const up = sim.foes.filter((f) => f.alive);
       if (up.length > 0) move = go(up[0]!);
     }
+    // Waits on the rock for it to go out, unless something is about to land there.
+    if (
+      wet &&
+      !threatened &&
+      tide.low({ x: p.x + move.x * 40, y: p.y + move.y * 40 }) &&
+      !tide.takes(p)
+    )
+      move = { x: 0, y: 0 };
     for (const event of sim.update(dt, move)) if (event.kind === 'leave') return 'left';
   }
   return sim.over ? 'over' : 'stuck';
@@ -226,8 +247,9 @@ export function playRun(
   night = 0,
   won = night,
   left: Find | null = null,
+  twist: TwistId | null = null,
 ): Report {
-  const run = setOut(classId, seed, night, left, won);
+  const run = setOut(classId, seed, night, left, won, twist);
   const rng = seeded(seed * 31 + 7);
   const report: Report = {
     won: false,

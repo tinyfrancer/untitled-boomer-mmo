@@ -1,4 +1,4 @@
-import { MASONRY_TILE, WALL_TILE, WATER_TILE } from '../data/tiles';
+import { MASONRY_TILE, SAND_TILE, WALL_TILE, WATER_TILE } from '../data/tiles';
 import { findName, type Find, type Hero, type Thing } from '../run/gear';
 import type { FoeKind } from '../run/foes';
 import { KIT } from '../run/kit';
@@ -22,7 +22,21 @@ import {
   type Sheet,
 } from './art';
 import { Camera, SIN, U } from './camera';
-import { crescent, danger, FONT, flash, glow, INK, landed, Motes, put, trace, Words } from './ink';
+import {
+  crescent,
+  danger,
+  FONT,
+  flash,
+  glow,
+  INK,
+  landed,
+  Motes,
+  put,
+  ripples,
+  trace,
+  whole,
+  Words,
+} from './ink';
 import { findKey, markPicture } from './icons';
 
 /**
@@ -69,6 +83,9 @@ const STOOD: ReadonlySet<FoeKind> = new Set([
   'big-rag',
   'big-goblin',
   'hollis',
+  'deckhand',
+  'monkey',
+  'brinebeard',
 ]);
 const KING = { walk: 0, wail: 1, grave: 2, aim: 3, dash: 4, swing: 5, open: 6, dead: 7 } as const;
 const WIGHT = { walk: 0, aim: 1, swing: 2, open: 3, dead: 4 } as const;
@@ -160,7 +177,11 @@ const platesOf = (place: PlaceId): string[] => [
   place,
   `${place}-lamp`,
   ...(ART.places[place]?.up.length ? [`${place}-up`, `${place}-up-lamp`] : []),
+  ...(ART.files[`${place}-sea`] ? [`${place}-sea`] : []),
 ];
+/** Pixels to a metre of a place's sea, which is drawn at half the size of the rest. */
+const SEA_PX = 68;
+const FOAM = '#d9f6f4';
 
 export class InkView {
   readonly canvas: HTMLCanvasElement;
@@ -179,6 +200,8 @@ export class InkView {
   private dusk: { floor: Pic; up: Pic | undefined } | null = null;
   private floor: Path2D | null = null;
   private water: { x: number; z: number; n: number }[] = [];
+  /** The ground the sea takes, a spot to a tile. */
+  private sands: { x: number; z: number; n: number }[] = [];
   private bodies = new Map<object, Body>();
   private worn = new Map<object, { suit: string; arms: string }>();
   private arcs: Arc[] = [];
@@ -192,6 +215,13 @@ export class InkView {
   private sure = true;
   private wick = { x: 0, z: 0 };
   private slow = 0;
+  /** Where the sea comes up to, as a line: as foam and as a warning. */
+  private shore: Record<'foam' | 'red' | 'hot', HTMLCanvasElement> | null = null;
+  /** When the tide last came in, and when it last turned to go. */
+  private wavedAt = -1e9;
+  private ebbedAt = -1e9;
+  private darkLayer = document.createElement('canvas');
+  private seaLayer = document.createElement('canvas');
   private lampLayer = document.createElement('canvas');
   private wallLayer = document.createElement('canvas');
   private lampMask: HTMLCanvasElement | null = null;
@@ -247,6 +277,7 @@ export class InkView {
     keepOnly(new Set(names));
     this.dusk = null;
     this.lines = null;
+    this.shore = null;
     let got = 0;
     // The files side by side, and the unpacking one after another, which is what a phone minds.
     await Promise.all(
@@ -287,6 +318,7 @@ export class InkView {
     this.shakeMs = 0;
     this.fell = -1;
     this.sure = true;
+    this.wavedAt = this.ebbedAt = -1e9;
     this.wick = { x: this.camera.mx(at.x) - 0.55, z: this.camera.mz(at.y) - 0.15 };
     this.ground(layout);
     this.lines = null;
@@ -300,6 +332,7 @@ export class InkView {
   private ground(layout: Layout): void {
     const floor = new Path2D();
     this.water = [];
+    this.sands = [];
     const T = 64 / U;
     const left = -layout.width / U / 2;
     const top = -layout.height / U / 2;
@@ -308,6 +341,8 @@ export class InkView {
       for (let c = 0; c < row.length; c += 1) {
         if (row[c] === WATER_TILE)
           this.water.push({ x: left + (c + 0.5) * T, z: top + (r + 0.5) * T, n: r * 7 + c * 3 });
+        if (layout.tidal && row[c] === SAND_TILE)
+          this.sands.push({ x: left + (c + 0.5) * T, z: top + (r + 0.5) * T, n: r * 7 + c * 3 });
         if (wall(c)) continue;
         const from = c;
         while (c + 1 < row.length && !wall(c + 1)) c += 1;
@@ -345,6 +380,41 @@ export class InkView {
     x.putImageData(d, 0, 0);
     this.lines = c;
     return c;
+  }
+
+  /** The edge of the sea, three ways: worn off the print of it, so it is where the water really stops. */
+  private shoreline(): Record<'foam' | 'red' | 'hot', HTMLCanvasElement> | null {
+    if (this.shore) return this.shore;
+    const sea = picture(`${this.place}-sea`);
+    if (!sea) return null;
+    const w = Math.round(sea.width / 2);
+    const h = Math.round(sea.height / 2);
+    const blank = (): [HTMLCanvasElement, CanvasRenderingContext2D] => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      return [c, c.getContext('2d')!];
+    };
+    const [inner, i] = blank();
+    i.drawImage(sea, 0, 0, w, h);
+    i.globalCompositeOperation = 'destination-in';
+    const by = SEA_PX * 0.042;
+    for (let k = 0; k < 8; k += 1) {
+      const a = (k / 8) * Math.PI * 2;
+      i.drawImage(sea, Math.cos(a) * by, Math.sin(a) * by, w, h);
+    }
+    const line = (color: string): HTMLCanvasElement => {
+      const [c, x] = blank();
+      x.drawImage(sea, 0, 0, w, h);
+      x.globalCompositeOperation = 'destination-out';
+      x.drawImage(inner, 0, 0);
+      x.globalCompositeOperation = 'source-in';
+      x.fillStyle = color;
+      x.fillRect(0, 0, w, h);
+      return c;
+    };
+    this.shore = { foam: line(FOAM), red: line('#ff6a45'), hot: line('#ffd9a8') };
+    return this.shore;
   }
 
   /** The near shore is printed by a low sun. Each step on, the evening is laid over it, and the lamp counts for more. */
@@ -450,6 +520,7 @@ export class InkView {
               'big-crawler',
               'big-lurker',
               'wisp',
+              'monkey',
             ].includes(e.by.kind);
             if (!claws)
               this.arcs.push({
@@ -715,6 +786,12 @@ export class InkView {
             });
           break;
         }
+        case 'tide':
+          if (e.state === 'in') {
+            this.wavedAt = this.now;
+            this.shake(0.1, 420);
+          } else if (e.state === 'out') this.ebbedAt = this.now;
+          break;
         case 'seal':
           this.shake(e.shut ? 0.15 : 0.08, 350);
           break;
@@ -809,9 +886,10 @@ export class InkView {
     const plain = this.dusk?.floor ?? picture(this.place);
     if (plain) this.plate(ctx, plain);
     this.light(ms, sim, layout);
-    const lamp = this.lamp();
+    const lamp = this.lamp(sim);
     this.lampOnGround(lamp);
     this.waters();
+    if (sim) this.sea(sim);
     if (sim) this.reds(sim);
 
     const standing: Standing[] = [];
@@ -836,6 +914,7 @@ export class InkView {
     standing.sort((a, b) => a.z - b.z);
     for (const thing of standing) thing.draw();
 
+    if (sim?.dark && !sim.over) this.unlit(lamp, sim);
     this.fade();
     if (sim) for (const d of sim.dangers) this.inTheAir(d, sim);
     for (const a of this.arcs) {
@@ -924,12 +1003,12 @@ export class InkView {
     this.wick.z += (to.z - this.wick.z) * k;
   }
   /** How far the lamp reaches, and how much it matters by this light. */
-  private lamp(): { x: number; z: number; r: number; alpha: number } {
+  private lamp(sim: Sim | null): { x: number; z: number; r: number; alpha: number } {
     const flicker = 1 + 0.012 * Math.sin(this.now / 97) + 0.01 * Math.sin(this.now / 41);
     return {
       x: this.wick.x + 0.3,
       z: this.wick.z + 0.2,
-      r: 3.9 * flicker,
+      r: (sim?.dark ? 3.3 : 3.9) * flicker,
       alpha: Math.max(0, Math.min(1, this.night * 1.35 + 0.12)),
     };
   }
@@ -989,6 +1068,42 @@ export class InkView {
     ctx.globalAlpha = 1;
   }
 
+  /** No lamps but Wick's: past where it reaches is the ink itself, and whatever is red on the ground. */
+  private unlit(lamp: { x: number; z: number; r: number }, sim: Sim): void {
+    const { camera: cam, ctx, darkLayer: c } = this;
+    // Small, since it is all one color, and only its edge is anything to look at.
+    const k = 0.5;
+    const w = Math.ceil(cam.width * k);
+    const h = Math.ceil(cam.height * k);
+    if (c.width !== w) c.width = w;
+    if (c.height !== h) c.height = h;
+    const l = c.getContext('2d')!;
+    l.globalCompositeOperation = 'source-over';
+    l.clearRect(0, 0, w, h);
+    l.fillStyle = INK;
+    l.fillRect(0, 0, w, h);
+    l.globalCompositeOperation = 'destination-out';
+    const wide = lamp.r * 2.3 * cam.scale * k;
+    const tall = wide * 0.86;
+    l.drawImage(
+      this.mask(),
+      cam.px(lamp.x) * k - wide / 2,
+      cam.py(lamp.z, 0.5) * k - tall / 2,
+      wide,
+      tall,
+    );
+    l.setTransform(k, 0, 0, k, 0, 0);
+    for (const d of sim.dangers) {
+      whole(l, d.shape, (x, y) => [cam.px(cam.mx(x)), cam.py(cam.mz(y))], U);
+      l.fill('evenodd');
+    }
+    if (sim.tide?.state === 'coming' && this.shore) this.seaPlate(l, this.shore.hot, 0.5);
+    l.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 0.86;
+    ctx.drawImage(c, 0, 0, cam.width, cam.height);
+    ctx.globalAlpha = 1;
+  }
+
   private waters(): void {
     const { camera: cam, ctx } = this;
     ctx.lineCap = 'round';
@@ -1008,6 +1123,111 @@ export class InkView {
       ctx.quadraticCurveTo(cx, cy - long * 0.28, cx + long, cy);
     }
     ctx.stroke();
+  }
+
+  /** The print of the sea, or of its edge, where it lies: it has a size of its own. */
+  private seaPlate(to: CanvasRenderingContext2D, pic: Pic, share: number): void {
+    const { camera: cam } = this;
+    const k = cam.scale / (SEA_PX * share);
+    to.drawImage(
+      pic,
+      cam.width / 2 - cam.x * cam.scale - (pic.width * k) / 2 + cam.shakeX,
+      cam.height / 2 - (this.art!.top - cam.y) * cam.scale + cam.shakeY,
+      pic.width * k,
+      pic.height * k,
+    );
+  }
+
+  /** The tide: red over all the ground it is coming for, and then the water itself. */
+  private sea(sim: Sim): void {
+    const { tide } = sim;
+    const pic = picture(`${this.place}-sea`);
+    const shore = tide && pic ? this.shoreline() : null;
+    if (!tide || !pic || !shore) return;
+    const { camera: cam, ctx, seaLayer: c } = this;
+    if (tide.state === 'coming') {
+      const share = tide.share(sim.now);
+      if (c.width !== cam.width) c.width = cam.width;
+      if (c.height !== cam.height) c.height = cam.height;
+      const l = c.getContext('2d')!;
+      l.globalCompositeOperation = 'source-over';
+      l.clearRect(0, 0, c.width, c.height);
+      ripples(l, cam, share);
+      l.globalCompositeOperation = 'destination-in';
+      this.seaPlate(l, pic, 1);
+      ctx.drawImage(c, 0, 0);
+      const lines = this.inked();
+      if (lines) this.plate(ctx, lines);
+      this.seaPlate(ctx, share > 0.8 ? shore.hot : shore.red, 0.5);
+      return;
+    }
+    // In all at once, and off again over most of a second.
+    const gone = (this.now - this.ebbedAt) / 850;
+    const there = tide.state === 'in' ? 1 : 1 - gone;
+    if (there <= 0) return;
+    ctx.globalAlpha = Math.min(1, there * 1.2);
+    this.seaPlate(ctx, pic, 1);
+    ctx.globalAlpha = there * (0.45 + 0.4 * Math.sin(this.now / 420) ** 2);
+    this.seaPlate(ctx, shore.foam, 0.5);
+    const t = (this.now - this.wavedAt) / 260;
+    if (t < 1) {
+      ctx.globalAlpha = 1 - t;
+      this.seaPlate(ctx, shore.foam, 0.5);
+    }
+    ctx.globalAlpha = there;
+    this.swells();
+    ctx.globalAlpha = 1;
+  }
+  /** Long strokes going over it, the way the sea does, and never the same two together. */
+  private swells(): void {
+    const { camera: cam, ctx } = this;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = cam.scale * 0.045;
+    ctx.strokeStyle = FOAM;
+    ctx.beginPath();
+    for (const { x, z, n } of this.sands) {
+      const px = cam.px(x);
+      const py = cam.py(z);
+      if (px < -60 || px > cam.width + 60 || py < -60 || py > cam.height + 60) continue;
+      const t = (this.now / 2100 + ((n * 0.61) % 1)) % 1;
+      const long = Math.sin(t * Math.PI) * 0.3 * cam.scale;
+      if (long < 3 || n % 3 === 0) continue;
+      const cx = px + Math.sin(n * 2.3) * 0.2 * cam.scale + (t - 0.5) * 0.5 * cam.scale;
+      const cy = py + Math.cos(n * 1.7) * 0.2 * cam.scale;
+      ctx.moveTo(cx - long, cy);
+      ctx.quadraticCurveTo(cx, cy - long * 0.32, cx + long, cy);
+    }
+    ctx.stroke();
+  }
+  /** Whoever is up to the waist in it: the water in front of them, and the ring they make. */
+  private wading(at: Point, r: number, sim: Sim): void {
+    if (!sim.tide?.over(at)) return;
+    const { camera: cam, ctx } = this;
+    const s = cam.scale;
+    const x = cam.px(cam.mx(at.x));
+    const y = cam.py(cam.mz(at.y));
+    ctx.beginPath();
+    ctx.ellipse(x, y + s * 0.02, r * s, r * 0.62 * s, 0, 0, Math.PI);
+    ctx.ellipse(x, y - s * 0.1, r * s, r * 0.3 * s, 0, Math.PI, 0, true);
+    ctx.closePath();
+    ctx.fillStyle = '#15406a';
+    ctx.fill();
+    for (let k = 0; k < 2; k += 1) {
+      const t = (this.now / 900 + k * 0.5 + at.x * 0.01) % 1;
+      ctx.beginPath();
+      ctx.ellipse(
+        x,
+        y - s * 0.03,
+        r * s * (0.85 + t * 0.5),
+        r * SIN * s * (0.6 + t * 0.5),
+        0,
+        0,
+        7,
+      );
+      ctx.lineWidth = s * 0.05 * (1 - t);
+      ctx.strokeStyle = FOAM;
+      ctx.stroke();
+    }
   }
 
   // --- What is about to land -------------------------------------------------------------
@@ -1103,6 +1323,29 @@ export class InkView {
       ctx.lineWidth = s * 0.08;
       ctx.stroke();
       ctx.fillStyle = COLD;
+      ctx.fill();
+      return;
+    }
+    if (thrown.look === 'ball') {
+      // Fired from the ship, wherever that is: out of the dark, and down.
+      if (share < 0.5) return;
+      const k = (share - 0.5) * 2;
+      const bx = cam.px(cam.mx(thrown.from.x + (shape.x - thrown.from.x) * k));
+      const by = cam.py(
+        cam.mz(thrown.from.y + (shape.y - thrown.from.y) * k),
+        2.6 * (1 - k * k) + 0.1,
+      );
+      ctx.beginPath();
+      ctx.arc(bx, by, s * 0.17, 0, 7);
+      ctx.fillStyle = '#ff9a2e';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(bx, by, s * 0.14, 0, 7);
+      ctx.fillStyle = INK;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(bx - s * 0.045, by - s * 0.05, s * 0.04, 0, 7);
+      ctx.fillStyle = '#8fa3b8';
       ctx.fill();
       return;
     }
@@ -1478,6 +1721,7 @@ export class InkView {
         if (arms) put(ctx, cam, arms, tag, dir, frame, flip, x, z, 0, 1, alpha);
         if (jolt > 0 && suit)
           flash(ctx, cam, suit, tag, dir, frame, flip, x, z, '#ff5a3c', jolt * 0.55);
+        this.wading(p, 0.44, sim);
         if (p.shield > 0 && !sim.over) this.shell(x, z);
       },
     });
@@ -1551,6 +1795,9 @@ export class InkView {
       return { tag: WIGHT.walk, frame: loop };
     }
     if (!foe.alive) return { tag: FOE.dead, frame: foe.deadForMs > 170 ? 1 : 0 };
+    // Thrown, and nothing left in the hands that threw it.
+    if (foe.kind === 'monkey' && foe.state === 'windup' && since > 150)
+      return { tag: FOE.swing, frame: 1 };
     if (foe.state === 'windup' || foe.state === 'change') return { tag: FOE.aim, frame: 0 };
     if (foe.state === 'dash') return { tag: FOE.dash, frame: Math.floor(this.now / 70) % 2 };
     if (foe.state === 'open') return { tag: FOE.open, frame: 0 };
@@ -1652,6 +1899,7 @@ export class InkView {
           put(ctx, cam, on, tag, dir, frame, flip, x + tremble + away, z, bob, 1, gone * rising);
           if (jolt > 0 && foe.alive)
             flash(ctx, cam, on, tag, dir, frame, flip, x + away, z, '#fff3cf', jolt * 0.42);
+          this.wading(foe, (foe.half / U) * (foe.alive ? 1.1 : 1.6), sim);
           if (!foe.alive) return;
           if (foe.state === 'open') this.dizzy(x, z, this.tall(foe));
           if (foe.burnMs > 0)
@@ -1955,7 +2203,11 @@ export class InkView {
 
   private candle(sim: Sim | null, standing: Standing[]): void {
     const { camera: cam, ctx } = this;
-    const on = sheet(sim && (sim.dangers.length > 0 || sim.over) ? 'calling' : 'wick');
+    const on = sheet(
+      sim && (sim.dangers.length > 0 || sim.tide?.state === 'coming' || sim.over)
+        ? 'calling'
+        : 'wick',
+    );
     const { x, z } = this.wick;
     const h = 1.35 + 0.05 * Math.sin(this.now / 430);
     glow(ctx, cam, x, z, 0, 1.5, '255 150 60', 0.12 + this.night * 0.08);

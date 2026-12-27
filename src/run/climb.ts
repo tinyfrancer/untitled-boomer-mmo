@@ -14,7 +14,6 @@ import {
   type Thing,
 } from './gear';
 import {
-  BARROW_STEP,
   CELLAR_STEP,
   REGIONS,
   REST_STEP,
@@ -24,10 +23,12 @@ import {
   dieFor,
   firstStop,
   waysOn,
+  type RegionId,
   type Run,
   type Stop,
 } from './road';
 import { Sim } from './sim';
+import { TWISTS, TWIST_PAYS, type Twist, type TwistId } from './twists';
 
 /**
  * One life from the inn to the king: starting it, standing in the next place,
@@ -53,6 +54,7 @@ export function setOut(
   night: number,
   left: Find | null,
   won = 0,
+  twist: TwistId | null = null,
 ): Run {
   const stop = firstStop(seed);
   const hero = newHero(classId, left);
@@ -71,6 +73,7 @@ export function setOut(
     caught: 0,
     open: opened(classId, won),
     worn: [],
+    ...(twist ? { twist } : {}),
   };
 }
 
@@ -81,12 +84,26 @@ const CELLAR: Record<FixedFoe['mark'], FoeKind> = {
   O: 'rat',
   b: 'hollis',
 };
+const GROTTO: Record<FixedFoe['mark'], FoeKind> = {
+  k: 'deckhand',
+  K: 'monkey',
+  o: 'crab',
+  O: 'monkey',
+  b: 'brinebeard',
+};
 const BARROW: Record<FixedFoe['mark'], FoeKind> = {
   k: 'wight',
   K: 'wisp',
   o: 'wight',
   O: 'wisp',
   b: 'king',
+};
+
+/** Who the marks in a dungeon are, and nothing for anywhere that isn't one. */
+export const DUNGEONS: Partial<Record<RegionId, Record<FixedFoe['mark'], FoeKind>>> = {
+  cellar: CELLAR,
+  grotto: GROTTO,
+  barrow: BARROW,
 };
 
 /** How good a thing found at a stop is. */
@@ -96,24 +113,34 @@ const tierAt = (stop: Stop): number => depthOf(stop.step) + 1 + (stop.hard ? 2 :
 export function findsAt(run: Run): Find[] {
   const { stop, hero } = run;
   const rng = dieFor(run, stop.step, 1);
-  const tier = tierAt(stop);
+  // Bad Company puts a skull on everything, and pays as a twist, not as a skull each time.
+  const hard = stop.hard && !(run.twist && (TWISTS[run.twist] as Twist).skulls);
+  const tier = tierAt({ ...stop, hard }) + (run.twist ? TWIST_PAYS.tiers : 0);
+  const more = run.twist ? TWIST_PAYS.more : 0;
   if (stop.step === CELLAR_STEP)
     return [
-      ...pickFinds(hero, 'arms', 1, tier + 1, rng, run.open, 'hollis'),
+      ...pickFinds(
+        hero,
+        'arms',
+        1,
+        tier + 1,
+        rng,
+        run.open,
+        stop.region === 'grotto' ? 'brinebeard' : 'hollis',
+      ),
       ...pickFinds(hero, 'suit', 1, tier + 1, rng, run.open),
-      ...pickFinds(hero, 'lesson', 1, tier, rng, run.open),
+      ...pickFinds(hero, 'lesson', 1 + more, tier, rng, run.open),
     ];
-  if (stop.step === REST_STEP) return pickFinds(hero, 'lesson', 2, tier, rng, run.open);
+  if (stop.step === REST_STEP) return pickFinds(hero, 'lesson', 2 + more, tier, rng, run.open);
   if (!stop.find) return [];
-  return pickFinds(hero, stop.find, stop.hard ? 3 : 2, tier, rng, run.open);
+  return pickFinds(hero, stop.find, (hard ? 3 : 2) + more, tier, rng, run.open);
 }
 
 /** Stands the hero in the place the run has got to. */
 export function arrive(run: Run): { sim: Sim; layout: Layout; ways: Stop[] } {
   const { stop, hero } = run;
   const layout = layOut(PLACES[stop.place]);
-  const dungeon =
-    stop.step === CELLAR_STEP ? CELLAR : stop.step === BARROW_STEP ? BARROW : undefined;
+  const dungeon = DUNGEONS[stop.region];
   const rest = stop.step === REST_STEP;
   if (rest) {
     hero.hp = stats(hero).maxHp;
@@ -125,12 +152,13 @@ export function arrive(run: Run): { sim: Sim; layout: Layout; ways: Stop[] } {
     depth: depthOf(stop.step),
     night: run.night,
     rng: dieFor(run, stop.step, 2),
-    lots: dungeon || rest ? [] : comers(stop, run.night),
+    lots: dungeon || rest ? [] : comers(stop, run.night, run.twist),
     fixed: dungeon,
     finds: findsAt(run),
     peaceful: rest,
     flask: run.night === LAST_NIGHT && stop.hard,
     last: stop.step === STEPS - 1,
+    twist: run.twist,
   });
   return { sim, layout, ways: waysOn(run) };
 }
@@ -163,6 +191,7 @@ export interface Plaque {
   felled: number;
   arms: string;
   day: number;
+  twist?: TwistId;
 }
 
 export function epitaph(run: Run, sim: Sim, day: number): Plaque {
@@ -178,6 +207,7 @@ export function epitaph(run: Run, sim: Sim, day: number): Plaque {
     felled: run.felled,
     arms: ARMS[run.hero.arms.id].name,
     day,
+    ...(run.twist ? { twist: run.twist } : {}),
   };
 }
 
