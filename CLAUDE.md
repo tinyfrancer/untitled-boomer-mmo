@@ -61,7 +61,7 @@ src/
   main.ts       The page: the inn, the road, the clock, the sounds, the card at the end
   run/          The rules, headless: the road, the places, the fight, what fights, what is found
   ink/          The view, which reads a Sim and never writes one, and the numbers for the prints
-  page/         The stick, the buttons and cards, the save
+  page/         The stick, the buttons and cards, the save, keeping the game on the phone
   audio/        Every sound, synthesised from a recipe
   systems/      Collision, sight, movement and pathing
   world/        Chase: how something follows you round a corner

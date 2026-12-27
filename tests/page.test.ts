@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { KEY, fresh, load, save, wear, win } from '../src/page/kept';
+import { Stick } from '../src/page/input';
+import { KEY, before, bring, carry, fresh, load, read, save, wear, win } from '../src/page/kept';
 import { LAST_NIGHT, setOut } from '../src/run/climb';
 
 describe('what is kept', () => {
@@ -95,5 +96,71 @@ describe('what is kept', () => {
     save(fresh());
     load();
     expect(localStorage.getItem('untitled-boomer-mmo:save')).toBe('a year of somebody');
+  });
+});
+
+describe('taking it to another place', () => {
+  beforeEach(() => localStorage.clear());
+
+  const played = () => {
+    const kept = fresh();
+    kept.runs = 31;
+    kept.wins = 6;
+    kept.run = setOut('wizard', 9, 1, null);
+    wear(kept, kept.run, 'felling-axe');
+    kept.learned = ['Don’t stop — ever'];
+    return kept;
+  };
+
+  it('is all there at the other end, however the text was broken up on the way', () => {
+    const text = carry(played());
+    expect(read(text)).toEqual(played());
+    expect(read(` ${text.replace(/(.{40})/g, '$1\n')}\n`)).toEqual(played());
+  });
+
+  it('is refused if it is anything else, or some of it is missing', () => {
+    const text = carry(played());
+    const of = (what: unknown): string => btoa(JSON.stringify(what));
+    for (const wrong of [
+      '',
+      'hello',
+      text.slice(0, -40),
+      of({ game: 'hearth-and-harbour', save: {} }),
+      of({ game: 'candle-coast-nightfall', kept: { v: 2 } }),
+      of({ game: 'candle-coast-nightfall', kept: { ...fresh(), wall: 'mine' } }),
+      of(null),
+    ])
+      expect(read(wrong)).toBeNull();
+  });
+
+  it('puts by what was here, and can have it back', () => {
+    const mine = fresh();
+    mine.runs = 2;
+    save(mine);
+    expect(before()).toBeNull();
+    bring(played());
+    expect(load()).toEqual(played());
+    expect(before()).toEqual(mine);
+    bring(before()!);
+    expect(load()).toEqual(mine);
+    expect(before()).toEqual(played());
+  });
+});
+
+describe('a touch', () => {
+  it('is let be where it is going to be a click, and nowhere else', () => {
+    const stage = document.createElement('main');
+    stage.innerHTML =
+      '<button class="small"></button><button class="stop"></button><div class="card"><p></p></div>' +
+      '<button class="pad"></button><canvas></canvas>';
+    new Stick(stage, () => undefined);
+    const stopped = (on: string): boolean =>
+      ['touchstart', 'touchend'].some((name) => {
+        const touch = new Event(name, { bubbles: true, cancelable: true });
+        stage.querySelector(on)!.dispatchEvent(touch);
+        return touch.defaultPrevented;
+      });
+    expect(['.small', '.stop', '.card p'].filter(stopped)).toEqual([]);
+    expect(['.pad', 'canvas'].filter(stopped)).toEqual(['.pad', 'canvas']);
   });
 });

@@ -64,6 +64,12 @@ await page.waitForSelector('.foot p');
 await page.waitForTimeout(400);
 await page.screenshot({ path: `${OUT}/inn.png` });
 
+// --- Buttons, by touch: a mouse never notices when a touch isn't let through ---
+await page.locator('.foot button').first().tap();
+check(await soon(() => document.querySelector('.card.up') !== null), 'a tap opens a card');
+await page.locator('.card.up button', { hasText: 'Back' }).tap();
+check(await soon(() => document.querySelector('.card.up') === null), 'and shuts it again');
+
 // --- Thumbs ------------------------------------------------------------------
 await page.touchscreen.tap(...WARRIOR);
 await page.waitForFunction(() => window.boomer.sim !== null);

@@ -96,6 +96,10 @@ end is saved the moment it happens and not when its card shows, so closing the p
 of dying. **The version 2 game's saves are under keys of its own, and nothing here reads, changes or
 removes them.**
 
+**The Home Screen can't see what the browser kept**, nor the browser what it did: on an iPhone each
+has a storage of its own. "This phone" at the inn copies what is kept as a line of text and reads one
+back (`carry`, `read`). What it replaces is put by under a key of its own, and can be put back.
+
 ## Numbers
 
 They are set by playing, not by arithmetic. `tests/run/player.ts` plays whole runs with a reaction
