@@ -58,7 +58,9 @@ describe('what is kept', () => {
   });
 
   it('gives a save from before the twists an empty row of them, and leaves its run alone', () => {
-    const { twist: _, twists: __, ...older } = fresh();
+    const older: Partial<ReturnType<typeof fresh>> = fresh();
+    delete older.twist;
+    delete older.twists;
     const run = setOut('ranger', 4, 1, null);
     localStorage.setItem(KEY, JSON.stringify({ ...older, runs: 12, run }));
     const kept = load();
