@@ -4051,3 +4051,19 @@ Version 2's plan (`docs/archive/v2/`) stops here with its later phases unbuilt.
 - **It pays in better finds on the road**, not in anything kept, so nobody has to take one.
 - **It takes no place of the nights.** A twist can be had on any of them, and is ticked off a class
   at a time on the card.
+
+## 155. It is kept on the phone whole, and progress is carried over by hand
+
+**2026-12-27 · the user, asked whether to make it work from the Home Screen with no signal: "Start on it"**
+
+- **From the Home Screen the whole game is kept without asking.** Somebody who put it there wants it
+  to open. **Rejected:** keeping only the places that have been walked, which stops a run at the first
+  new one; asking first there too. In a tab it is asked, since 60 MB is a lot for a look.
+- **The newest version is tried first, and the kept one opens after three seconds.** **Rejected:** always
+  opening the kept one, which leaves everybody a version behind.
+- **Progress goes across as a line of text.** An iPhone gives the Home Screen a storage of its own, so
+  without a way over it would start from nothing. **Rejected:** a file, which is more taps on a phone;
+  an account, which is a server.
+- **What is replaced is put by**, because it is one tap to lose a book of finds.
+- **A touch on a button of the inn's, or on pause, was being stopped before it was a click.** A mouse
+  never showed it. The browser smoke now presses one with a finger.

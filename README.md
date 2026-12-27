@@ -20,6 +20,8 @@ Made for a phone held upright, and fine on its side or at a desk.
 - **The sword swings as you walk.** The staff and the bow want you standing still.
 - **Red on the ground is about to hurt.** Get off it before it fills, and whoever put it there is left
   off balance.
+- **With no signal**: add it to the Home Screen and open it once. It keeps itself on the phone from
+  then on. "This phone" at the inn brings progress over from the browser.
 - **At a desk**: WASD, and space, `K`, `L`, `H` for the buttons.
 
 ## Running it

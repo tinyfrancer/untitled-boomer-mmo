@@ -18,6 +18,8 @@ const KEYS: Readonly<Record<string, readonly [number, number]>> = {
 };
 /** What the page keeps to itself: a touch there is never a walk. */
 const TAKEN = 'button, .card';
+/** What is pressed by a click. Stopping a touch there stops the click it would have been. */
+const CLICKED = 'button:not(.pad), .card';
 
 export class Stick {
   private finger: number | null = null;
@@ -46,12 +48,14 @@ export class Stick {
       stage.addEventListener(
         name,
         (event) => {
-          if (!(event.target as HTMLElement).closest('.card')) event.preventDefault();
+          if (!(event.target as HTMLElement).closest(CLICKED)) event.preventDefault();
         },
         { passive: false },
       );
     }
-    stage.addEventListener('contextmenu', (event) => event.preventDefault());
+    stage.addEventListener('contextmenu', (event) => {
+      if (!(event.target as HTMLElement).closest('textarea')) event.preventDefault();
+    });
     window.addEventListener('keydown', (event) => {
       if (KEYS[event.code]) this.held.add(event.code);
     });

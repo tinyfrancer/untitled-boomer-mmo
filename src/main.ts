@@ -3,7 +3,8 @@ import type { CueId } from './audio/cues';
 import { Hud, el, findIcon, type Card } from './page/hud';
 import { Stick } from './page/input';
 import { ALL, bookCard, found, nightCard, racks } from './page/book';
-import { load, save, wear, win } from './page/kept';
+import { before, bring, carry, load, read, save, wear, win, type Kept } from './page/kept';
+import { Phone, SIZE_MB, opens } from './page/phone';
 import { InkView, sheetsFor, sheetsOf, standsOf, type Scene, type Waiting } from './ink/view';
 import {
   DUNGEONS,
@@ -63,6 +64,7 @@ const kept = load();
 const view = new InkView(stage);
 const sound = new SoundBoard({ muted: kept.muted, volume: 0.75 });
 const play = (cue: CueId): void => sound.play(cue);
+const phone = new Phone();
 
 /** The inn with nobody picked, the inn with somebody on their feet, or out there. */
 let mode: 'inn' | 'door' | 'road' = 'inn';
@@ -221,11 +223,20 @@ function inn(first = false): void {
 
 function innFoot(): void {
   const nodes: HTMLElement[] = [el('p', '', 'Tap whoever goes. They get one life.')];
-  if (kept.runs === 0) return hud.footer(...nodes);
   const row = el('div', 'row');
+  if (kept.runs === 0) {
+    // Somewhere new, it may be: the Home Screen can't see what the browser kept.
+    row.append(small('Played before?', () => void here()));
+    nodes.push(row);
+    return hud.footer(...nodes);
+  }
   const book = small(`Book ${found(kept)}/${ALL}`, () => openBook());
   book.classList.toggle('new', kept.unread.length > 0);
-  row.append(book, small('The wall', wall));
+  row.append(
+    book,
+    small('The wall', wall),
+    small('This phone', () => void here()),
+  );
   nodes.push(row);
   hud.footer(...nodes);
 }
@@ -316,6 +327,144 @@ function wall(): void {
     body,
     note: `${kept.runs} went. ${kept.wins} came back. ${kept.secrets.length} of ${SECRET_IDS.length} hidden things found.`,
     choices: [{ label: 'Back', do: () => hud.shut() }],
+  });
+}
+
+/** What is kept on this phone: the game itself, and how far anybody has got. */
+async function here(note = ''): Promise<void> {
+  const shell = await opens();
+  const { state } = phone;
+  const how = (): string => {
+    const count = `${phone.have} of ${phone.all}`;
+    return {
+      off: 'This browser can’t keep the game, so it needs a signal.',
+      some: `To play with no signal, keep the whole game here. It takes about ${SIZE_MB} MB.`,
+      going: `Keeping the pictures here: ${count}. You can play while it does.`,
+      stopped: `It has ${count} pictures, and goes on when there is a signal.`,
+      full: `It has ${count} pictures, and there is no room here for the rest.`,
+      all: shell
+        ? 'The whole game is here. It plays with no signal.'
+        : 'All the pictures are here. Open it once more with a signal, and it will play without one.',
+    }[state];
+  };
+  const line = el('p', 'plain', how());
+  const old = before();
+  // Only the words change while it counts, so a thumb on its way to a button still finds it there.
+  phone.changed = () => {
+    if (phone.state === state) line.textContent = how();
+    else void here(note);
+  };
+  hud.show({
+    title: 'This phone',
+    body: [line],
+    lines: tally(kept),
+    ...(note ? { note } : {}),
+    choices: [
+      ...(state === 'some' || state === 'stopped' || state === 'full'
+        ? [{ label: 'Keep the game here', do: () => void phone.keep() }]
+        : []),
+      { label: 'Copy my progress', quiet: true, do: () => void copied() },
+      { label: 'Bring progress here', quiet: true, do: () => bringing() },
+      ...(old ? [{ label: 'Put back what was here', quiet: true, do: () => swapping(old) }] : []),
+      {
+        label: 'Back',
+        quiet: true,
+        do: () => {
+          phone.changed = () => undefined;
+          hud.shut();
+        },
+      },
+    ],
+  });
+}
+
+/** How far somebody has got, in three lines. */
+const tally = (of: Kept): [string, string][] => [
+  ['Runs', String(of.runs)],
+  ['Came back', String(of.wins)],
+  ['In the book', `${found(of)} of ${ALL}`],
+];
+
+async function copied(): Promise<void> {
+  const text = carry(kept);
+  phone.changed = () => undefined;
+  try {
+    await navigator.clipboard.writeText(text);
+    await here('Copied. In the other place, tap “Bring progress here” and paste it.');
+  } catch {
+    // Not allowed to: it is there to be copied by hand.
+    const box = pasting(text);
+    hud.show({
+      title: 'Copy my progress',
+      body: [el('p', 'plain', 'Copy all of this, and paste it in the other place.'), box],
+      choices: [{ label: 'Back', quiet: true, do: () => void here() }],
+    });
+    box.select();
+  }
+}
+
+function pasting(text = ''): HTMLTextAreaElement {
+  const box = el('textarea') as HTMLTextAreaElement;
+  box.value = text;
+  box.rows = 4;
+  box.spellcheck = false;
+  box.autocapitalize = 'off';
+  box.setAttribute('aria-label', 'Progress');
+  return box;
+}
+
+function bringing(note = '', text = ''): void {
+  phone.changed = () => undefined;
+  const box = pasting(text);
+  hud.show({
+    title: 'Bring progress here',
+    body: [
+      el('p', 'plain', 'Where you played before, tap “This phone”, then “Copy my progress”.'),
+      box,
+    ],
+    ...(note ? { note } : {}),
+    choices: [
+      {
+        label: 'Paste it',
+        do: () =>
+          void (async () => {
+            const given = box.value || (await navigator.clipboard.readText().catch(() => ''));
+            const got = read(given);
+            if (got) return swapping(got);
+            bringing(
+              given
+                ? 'That isn’t all of it. Copy it again.'
+                : 'Paste it in the box, then tap again.',
+              given,
+            );
+          })(),
+      },
+      { label: 'Back', quiet: true, do: () => void here() },
+    ],
+  });
+}
+
+/** One for the other, having seen both. What was here is put by, so it can be undone. */
+function swapping(got: Kept): void {
+  phone.changed = () => undefined;
+  hud.show({
+    title: 'Use this instead?',
+    lines: tally(got),
+    note: `What is here now has ${kept.runs} runs, and ${found(kept)} in the book. It is put by, in case you want it back.`,
+    choices: [
+      {
+        label: 'Use it',
+        do: () => {
+          try {
+            bring(got);
+            location.reload();
+          } catch {
+            void here('This phone wouldn’t keep it. Nothing has changed.');
+          }
+        },
+      },
+      { label: 'Leave it as it is', quiet: true, do: () => void here() },
+    ],
   });
 }
 
@@ -967,6 +1116,12 @@ if (kept.run) {
   run = kept.run;
   go(true);
 } else inn(true);
+
+// Only the built game: a dev server's files are new each time they are asked for.
+if (import.meta.env.PROD && 'serviceWorker' in navigator)
+  navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+void phone.start(import.meta.env.PROD && Phone.home);
+window.addEventListener('online', () => phone.again());
 requestAnimationFrame((at) => {
   clock = at;
   requestAnimationFrame(frame);

@@ -74,16 +74,71 @@ export const fresh = (): Kept => ({
 
 export function load(): Kept {
   try {
-    const found: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (found && typeof found === 'object' && (found as Kept).v === 1) {
-      const kept = { ...fresh(), ...(found as Kept) };
-      if (!('nights' in found)) catchUp(kept);
-      return kept;
-    }
+    return settle(JSON.parse(localStorage.getItem(KEY) ?? 'null')) ?? fresh();
   } catch {
     // A browser that keeps nothing still plays.
   }
   return fresh();
+}
+
+/** Whatever was read, brought up to now, or null if it was never one of these. */
+function settle(found: unknown): Kept | null {
+  if (!found || typeof found !== 'object' || (found as Kept).v !== 1) return null;
+  const kept = { ...fresh(), ...(found as Kept) };
+  if (!('nights' in found)) catchUp(kept);
+  return kept;
+}
+
+/**
+ * A game on the Home Screen keeps its own things and can't see the browser's, so
+ * there has to be a way to take what is kept from one to the other: as a line of
+ * text, to copy there and paste here.
+ */
+const CARRIED = 'candle-coast-nightfall';
+/** What was here before something was brought over it. */
+const BEFORE = `${KEY}:before`;
+
+export function carry(kept: Kept): string {
+  const bytes = new TextEncoder().encode(JSON.stringify({ game: CARRIED, kept }));
+  let text = '';
+  for (const byte of bytes) text += String.fromCharCode(byte);
+  return btoa(text);
+}
+
+/** Reads one back. Null is anything that isn't one, or isn't all of one. */
+export function read(text: string): Kept | null {
+  try {
+    const bytes = Uint8Array.from(atob(text.replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+    const found = JSON.parse(new TextDecoder().decode(bytes)) as { game?: unknown; kept?: object };
+    if (found.game !== CARRIED || !found.kept || !alike(found.kept)) return null;
+    return settle(found.kept);
+  } catch {
+    return null;
+  }
+}
+
+/** Whether each thing in it is the sort of thing it ought to be. */
+function alike(found: object): boolean {
+  const sort = (value: unknown): string => (Array.isArray(value) ? 'list' : typeof value);
+  return Object.entries(fresh()).every(
+    ([name, value]) =>
+      !(name in found) || sort((found as Record<string, unknown>)[name]) === sort(value),
+  );
+}
+
+/** Puts something brought over in the place of what is here, which is put by. */
+export function bring(brought: Kept): void {
+  localStorage.setItem(BEFORE, localStorage.getItem(KEY) ?? JSON.stringify(fresh()));
+  localStorage.setItem(KEY, JSON.stringify(brought));
+}
+
+/** What was here before that, if anything was. */
+export function before(): Kept | null {
+  try {
+    return settle(JSON.parse(localStorage.getItem(BEFORE) ?? 'null'));
+  } catch {
+    return null;
+  }
 }
 
 /**
