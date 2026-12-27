@@ -4019,7 +4019,7 @@ Version 2's plan (`docs/archive/v2/`) stops here with its later phases unbuilt.
 
 ## 153. Fights are slower, and nothing hurts that was not red first
 
-**2026-12-27 · the user, after playing a wizard: "Maybe just a bit too fast paced and hectic? You kind of have to constantly run in a circle", and then "Yes, slow them down"**
+**2026-12-27 · the user, after playing a wizard: "Maybe just a bit too fast paced and hectic? You kind of have to constantly run in a circle", then "Yes, slow them down", and of the result: "the combat was much more enjoyable"**
 
 - **What was wrong was measured before it was changed.** Over half of what a wizard lost came from
   ordinary swings that gave no warning, about one every three seconds, from whoever was next to them. Running in a circle was
