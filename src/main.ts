@@ -4,8 +4,8 @@ import { Hud, el, findIcon, type Card } from './page/hud';
 import { Stick } from './page/input';
 import { ALL, bookCard, found, nightCard, racks } from './page/book';
 import { load, save, wear, win } from './page/kept';
-import { RunView, type Scene, type Waiting } from './render2d/RunView';
-import { NIGHTS, arrive, epitaph, goOn, leavings, setOut, type Plaque } from './run/climb';
+import { InkView, sheetsFor, sheetsOf, standsOf, type Scene, type Waiting } from './ink/view';
+import { NIGHTS, arrive, epitaph, findsAt, goOn, leavings, setOut, type Plaque } from './run/climb';
 import {
   NIGHT_GEAR,
   everyFind,
@@ -23,10 +23,12 @@ import {
   REGIONS,
   REST_STEP,
   STEPS,
+  comers,
   type RegionId,
   type Run,
   type Stop,
 } from './run/road';
+import type { FoeKind } from './run/foes';
 import { Sim, type Foe, type SimEvent } from './run/sim';
 import { dist } from './run/shapes';
 import {
@@ -47,7 +49,7 @@ import type { ClassId } from './types/ids';
 /** The page: the inn, the road, the clock, the sounds, and the card at the end. */
 const stage = document.getElementById('stage')!;
 const kept = load();
-const view = new RunView(stage);
+const view = new InkView(stage);
 const sound = new SoundBoard({ muted: kept.muted, volume: 0.75 });
 const play = (cue: CueId): void => sound.play(cue);
 
@@ -62,6 +64,8 @@ let hung: Scene['racks'] = [];
 let queued: { slot: SkillSlot; until: number } | null = null;
 let paused = false;
 let busy = false;
+/** Counts every going anywhere, so a place that comes late to a page that has moved on is let drop. */
+let going = 0;
 let holdMs = 0;
 let slowMs = 0;
 let endIn = 0;
@@ -80,6 +84,16 @@ const say = (who: string, line: string, as: Voice, inMs = 0): void => {
   pending.push({ who, line, as, at: view.now + inMs });
 };
 const wick = (line: string, inMs = 0): void => say(NAMES.wick, line, 'wick', inMs);
+
+/** Who is up a way on, for fetching what they are drawn from before anybody goes. */
+const kindsAt = (stop: Stop, on: Run): FoeKind[] =>
+  stop.step === CELLAR_STEP
+    ? ['rag', 'rat', 'hollis']
+    : stop.step === STEPS - 1
+      ? ['wight', 'wisp', 'king']
+      : stop.step === REST_STEP
+        ? []
+        : comers(stop, on.night).flat();
 
 /** How dark it is by the time you get there. */
 function darkness(stop: Stop): number {
@@ -100,13 +114,62 @@ function standing(): Standing {
   };
 }
 
-function inn(): void {
+/** Shuts the page's eyes, gets whatever a place is drawn from, and opens them on it. */
+function travel(
+  name: string,
+  line: string,
+  least: number,
+  load: (told: (share: number) => void) => Promise<unknown>,
+  there: () => void,
+  then: () => void,
+  kind = '',
+): void {
+  const mine = (going += 1);
+  busy = true;
+  stick.release();
+  pending = [];
+  hud.hush();
+  hud.teach('');
+  hud.footer();
+  hud.shut();
+  hud.drop(name, line, kind);
+  const from = performance.now();
+  const go = (): void => {
+    load((share) => {
+      if (mine === going) hud.loaded(share);
+    }).then(
+      () => {
+        if (mine !== going) return;
+        there();
+        setTimeout(
+          () => {
+            if (mine !== going) return;
+            hud.lift();
+            busy = false;
+            then();
+          },
+          Math.max(60, least - (performance.now() - from)),
+        );
+      },
+      () => {
+        if (mine === going)
+          hud.trouble(() => {
+            hud.drop(name, line, kind);
+            go();
+          });
+      },
+    );
+  };
+  // Two frames, so the dark is on the screen before the work that holds it up.
+  requestAnimationFrame(() => requestAnimationFrame(go));
+}
+
+function inn(first = false): void {
   mode = 'inn';
   sim = null;
   run = null;
   ways = [];
   paused = false;
-  pending = [];
   layout = layOut(PLACES.inn);
   const { x, y } = layout.start;
   waiting = CLASS_IDS.map((id, i) => ({
@@ -116,12 +179,36 @@ function inn(): void {
     won: kept.nights[id],
   }));
   hung = racks(kept);
-  view.enter(layout, 'open', 0.28, layout.start);
-  sound.enter('open');
   hud.playing(null);
-  hud.hush();
-  hud.teach('');
-  innFoot();
+  travel(
+    first ? 'Nightfall' : 'The Wet Boot',
+    first ? 'Candle Coast' : '',
+    first ? 1300 : 420,
+    (told) =>
+      view.load(
+        'inn',
+        [
+          'icons',
+          ...layout.people.map((one) => one.id),
+          ...waiting.flatMap((one) => standsOf(one.hero)),
+        ],
+        told,
+      ),
+    () => {
+      view.enter(layout, 'inn', 0.62, layout.start);
+      sound.enter('open');
+      view.render(0, scene());
+    },
+    () => {
+      innFoot();
+      // Whoever goes, and wherever they come out: fetched while somebody is choosing.
+      view.fetch(
+        null,
+        waiting.flatMap((one) => sheetsOf(one.hero)),
+      );
+    },
+    first ? 'title' : '',
+  );
 }
 
 function innFoot(): void {
@@ -234,6 +321,7 @@ function getUp(id: ClassId): void {
   sim.player.y = one.y;
   hud.playing(sim);
   hud.footer();
+  void view.want(sheetsOf(one.hero));
   play('chime');
   wick(kept.runs === 0 ? WAKING : NEXT[(kept.runs - 1) % NEXT.length]!, 500);
 }
@@ -257,14 +345,13 @@ function go(resumed = false): void {
   waiting = [];
   kept.run = JSON.parse(JSON.stringify(going)) as Run;
   save(kept);
-  busy = true;
-  stick.release();
-  pending = [];
-  hud.hush();
-  hud.teach('');
-  hud.footer();
-  const { region, step } = going.stop;
-  hud.drop(
+  const { region, step, place } = going.stop;
+  const finds = findsAt(going).flatMap((find) =>
+    find.kind === 'arms' || find.kind === 'suit' ? [find.id] : [],
+  );
+  const next = arrive(going);
+  sim = null;
+  travel(
     REGIONS[region].name,
     step === REST_STEP
       ? 'Half way. Nobody here wants to kill you.'
@@ -273,33 +360,39 @@ function go(resumed = false): void {
         : step === CELLAR_STEP
           ? 'Whoever runs the road is down here'
           : '',
-  );
-  // Two frames, so the dark is on the screen before the work that holds it up.
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      const place = arrive(going);
-      sim = place.sim;
-      layout = place.layout;
-      ways = place.ways;
+    step === CELLAR_STEP || step === REST_STEP || step === STEPS - 1 ? 1100 : 620,
+    (told) =>
+      view.load(
+        place,
+        [
+          'icons',
+          ...next.layout.people.map((one) => one.id),
+          ...sheetsOf(going.hero),
+          ...sheetsFor(next.sim.kinds),
+        ],
+        told,
+      ),
+    () => {
+      sim = next.sim;
+      layout = next.layout;
+      ways = next.ways;
       queued = null;
       holdMs = slowMs = endIn = 0;
-      const { setting } = PLACES[going.stop.place];
-      view.enter(layout, setting, darkness(going.stop), layout.start);
+      const { setting } = PLACES[place];
+      view.enter(layout, place, darkness(going.stop), layout.start);
       sound.enter(setting);
       hud.playing(sim, step);
       hud.draw(sim, 0);
       view.render(0, scene());
       kept.best = Math.max(kept.best, step);
-      setTimeout(
-        () => {
-          hud.lift();
-          busy = false;
-          if (resumed) pause();
-          else greet(region);
-        },
-        step === CELLAR_STEP || step === REST_STEP || step === STEPS - 1 ? 1100 : 620,
-      );
-    }),
+    },
+    () => {
+      if (resumed) pause();
+      else greet(region);
+      // What may be put on here, and what is up each of the ways on.
+      view.fetch(null, finds);
+      for (const way of ways) view.fetch(way.place, sheetsFor(kindsAt(way, going)));
+    },
   );
 }
 
@@ -317,14 +410,14 @@ function tap(at: Point): void {
   if (mode === 'inn') {
     // The whole figure is the target, words and all, not the pixel under its feet.
     const near = waiting
-      .map((one) => ({ one, off: Math.hypot(one.x - spot.x, (one.y - 34 - spot.y) * 0.6) }))
+      .map((one) => ({ one, off: Math.hypot(one.x - spot.x, (one.y - 26 - spot.y) * 0.52) }))
       .sort((a, b) => a.off - b.off)[0];
     if (near && near.off < 76) {
       const id = near.one.hero.classId;
       return kept.runs === 0 ? getUp(id) : choose(id);
     }
     const person = layout.people
-      .map((one) => ({ one, off: dist({ x: one.x, y: one.y - 40 }, spot) }))
+      .map((one) => ({ one, off: Math.hypot(one.x - spot.x, (one.y - 60 - spot.y) * 0.8) }))
       .sort((a, b) => a.off - b.off)[0];
     if (person && person.off < 80) chat(person.one.id);
     return;
@@ -332,9 +425,9 @@ function tap(at: Point): void {
   if (!sim) return;
   const foe = sim.foes
     .filter((f) => f.reachable)
-    .map((f) => ({ f, off: dist({ x: f.x, y: f.y - f.half }, spot) }))
+    .map((f) => ({ f, off: Math.hypot(f.x - spot.x, (f.y - 50 - spot.y) * 0.75) }))
     .sort((a, b) => a.off - b.off)[0];
-  if (foe && foe.off < 60 + foe.f.half) sim.target = foe.f;
+  if (foe && foe.off < 56 + foe.f.half) sim.target = foe.f;
 }
 
 function chat(id: Layout['people'][number]['id']): void {
@@ -751,7 +844,7 @@ function ended(over: Sim, was: Run): void {
     body,
     choices: [
       { label: 'Go again', do: () => out(classId) },
-      { label: 'Back to the inn', quiet: true, do: inn },
+      { label: 'Back to the inn', quiet: true, do: () => inn() },
     ],
   });
   if (stone.won) wick(KNEW[Math.min(kept.wins - 1, KNEW.length - 1)]!);
@@ -767,15 +860,17 @@ function frame(at: number): void {
   advance(Math.min(50, Math.max(0, real)));
 }
 
-/** One frame of `ms`. The page's own clock calls it, and so can a test. */
-function advance(ms: number): void {
+/** One frame of `ms`. The page's own clock calls it, and so can a test, which need not have each one drawn. */
+function advance(ms: number, drawn = true): void {
   if (!paused && !busy) step(ms);
   const now = pending.findIndex((line) => line.at <= view.now);
   if (now >= 0 && !busy) {
     const [line] = pending.splice(now, 1);
     hud.say(line!.who, line!.line, line!.as);
   }
-  if (!paused) view.render(ms, scene());
+  if (paused) return;
+  if (drawn) view.render(ms, scene());
+  else view.now += ms;
 }
 
 function scene(): Scene {
@@ -831,7 +926,7 @@ document.getElementById('wait')?.remove();
 if (kept.run) {
   run = kept.run;
   go(true);
-} else inn();
+} else inn(true);
 requestAnimationFrame((at) => {
   clock = at;
   requestAnimationFrame(frame);
@@ -843,11 +938,21 @@ requestAnimationFrame((at) => {
  */
 const desk = {
   kept,
+  /** Whether somewhere is still being got ready. */
+  get busy(): boolean {
+    return busy;
+  },
   inn,
   press,
-  advance,
+  /** A while of it at once, with a picture four times a second. */
+  pass(ms: number): void {
+    for (let k = 0; k * 16 < ms; k += 1) advance(16, k % 15 === 0);
+  },
   get sim(): Sim | null {
     return sim;
+  },
+  get ways(): Stop[] {
+    return ways;
   },
   get run(): Run | null {
     return run;

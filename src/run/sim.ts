@@ -295,6 +295,10 @@ export class Sim {
   get moreComing(): boolean {
     return this.waiting.length > 0;
   }
+  /** Every kind there is to come, so what they are drawn from can be got ready. */
+  get kinds(): FoeKind[] {
+    return [...this.foes.map((foe) => foe.kind), ...this.waiting.flat()];
+  }
   get keepersLeft(): number {
     return this.foes.filter((foe) => foe.keeper && foe.alive).length;
   }

@@ -6,7 +6,8 @@ the codebase of their day, and several of them talk about the 2D Phaser renderer
 `3d_port_plan.md` deleted. Where one of these disagrees with the code, the code is right.
 
 `v2/` is version 2's: its plans, one of them unfinished when decision 150 made the game a run, and
-the architecture notes for the systems that went with it. The code they describe is in this
+the architecture notes for the systems that went with it. `v2/pixel_art.md` outlived it by a day: it is
+how the run was drawn until decision 152. The code they describe is in this
 repository's history up to `fe1382f`.
 
 Any plan in `docs/` outside this directory is live or still to do. Today there is none. The `feature_N_*.txt` briefs beside it are the

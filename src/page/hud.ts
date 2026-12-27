@@ -1,9 +1,4 @@
-import { compileSprite, packAtlas } from '../art/compile';
-import type { SpriteDef } from '../art/format';
-import { FONT_FAMILY, fontFile } from '../art/fontFile';
-import { framePicture, type HudFrameName } from '../art/hud';
-import { SKILL_ICON_SPRITES, skillPicture, stillKey } from '../art/icons';
-import { findPicture } from '../render2d/RunView';
+import { SKILLS, findIcon, svg } from '../ink/icons';
 import { findChange, findLine, findName, type Find } from '../run/gear';
 import { SLOTS, type SkillSlot } from '../run/kit';
 import { BARROW_STEP, CELLAR_STEP, REST_STEP, STEPS } from '../run/road';
@@ -13,16 +8,6 @@ import type { Sim } from '../run/sim';
  * The little the page puts over the world: four buttons, your health, a named
  * one's, what somebody just said, and a card when there is something to decide.
  */
-const FRAMES: readonly HudFrameName[] = [
-  'panel',
-  'button',
-  'button-down',
-  'button-off',
-  'button-armed',
-  'button-gold',
-  'slot',
-];
-
 export function el(tag: string, className = '', text = ''): HTMLElement {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -30,35 +15,7 @@ export function el(tag: string, className = '', text = ''): HTMLElement {
   return node;
 }
 
-function picture(width: number, height: number, pixels: Uint8ClampedArray): string {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext('2d')!;
-  const image = context.createImageData(width, height);
-  image.data.set(pixels);
-  context.putImageData(image, 0, 0);
-  return canvas.toDataURL('image/png');
-}
-
-const drawn = new Map<string, string>();
-/** A thing's picture as a page can hang it, at a whole number of pixels to one of the art's. */
-export function icon(def: SpriteDef, sprite = def.id, times = 1): HTMLElement {
-  let url = drawn.get(sprite);
-  const frame = compileSprite(def, 'open').find((one) => one.key === stillKey(sprite));
-  if (!url && frame) {
-    url = picture(frame.width, frame.height, frame.pixels);
-    drawn.set(sprite, url);
-  }
-  const node = el('span', 'art');
-  if (frame)
-    node.style.cssText = `width:${frame.width * times}px;height:${frame.height * times}px;background-image:url(${url})`;
-  return node;
-}
-export const findIcon = (find: Find, times = 1): HTMLElement => {
-  const { def, sprite } = findPicture(find);
-  return icon(def, sprite, times);
-};
+export { findIcon };
 
 export interface Choice {
   label: string;
@@ -86,10 +43,6 @@ interface Pad {
 }
 
 export class Hud {
-  private readonly icons = packAtlas(
-    SKILL_ICON_SPRITES.flatMap((def) => compileSprite(def, 'open')),
-    256,
-  );
   private readonly buttons = new Map<SkillSlot, Pad>();
   private readonly pads = el('div', 'pads');
   private readonly hp = el('div', 'hp');
@@ -107,22 +60,12 @@ export class Hud {
   private readonly curtain = el('div', 'curtain');
   private readonly stop = el('button', 'stop');
   private readonly foot = el('div', 'foot');
+  private loadBar: HTMLElement | null = null;
   private near: Find | null = null;
   private prompt = '';
   private spokenFor = 0;
 
   constructor(stage: HTMLElement, on: { press: (slot: SkillSlot) => void; pause: () => void }) {
-    const style = document.createElement('style');
-    style.textContent = `:root{${FRAMES.map((name) => {
-      const art = framePicture(name);
-      return `--${name}:url(${picture(art.width, art.height, art.pixels)});`;
-    }).join('')}--icons:url(${picture(this.icons.width, this.icons.height, this.icons.pixels)})}`;
-    document.head.append(style);
-    if (typeof FontFace !== 'undefined') {
-      const face = new FontFace(FONT_FAMILY, fontFile());
-      document.fonts.add(face);
-      void face.load().catch(() => undefined);
-    }
     for (const slot of SLOTS) {
       const root = el('button', `pad ${slot}`);
       root.setAttribute('type', 'button');
@@ -151,7 +94,8 @@ export class Hud {
     this.named.append(this.namedName, this.namedFill, el('s', 'one'), el('s', 'two'));
     this.stop.setAttribute('type', 'button');
     this.stop.setAttribute('aria-label', 'Pause');
-    this.stop.append(el('i'), el('i'));
+    this.stop.innerHTML =
+      '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M6 4h5v18H6zM15 4h5v18h-5z" fill="#f3ead2" stroke="#0b0d1c" stroke-width="2"/></svg>';
     this.stop.addEventListener('click', on.pause);
     for (let step = 0; step < STEPS; step += 1)
       this.road.append(
@@ -195,11 +139,7 @@ export class Hud {
     for (const slot of SLOTS) {
       const { skill } = sim.skillState(slot);
       const parts = this.buttons.get(slot)!;
-      const rect = this.icons.frames.get(stillKey(skillPicture(skill.icon).id));
-      const times = slot === 'main' ? 2 : 4 / 3;
-      if (rect) {
-        parts.icon.style.cssText = `width:${rect.width * times}px;height:${rect.height * times}px;background-size:${this.icons.width * times}px ${this.icons.height * times}px;background-position:${-rect.x * times}px ${-rect.y * times}px`;
-      }
+      parts.icon.innerHTML = svg(SKILLS[skill.icon]);
       parts.tag.textContent = skill.tag;
       parts.root.setAttribute('aria-label', skill.name);
       parts.was = '';
@@ -231,7 +171,7 @@ export class Hud {
         parts.root.classList.add('back');
       }
       parts.was = now;
-      parts.sweep.style.transform = `scaleY(${step})`;
+      parts.sweep.style.setProperty('--left', `${step * 360}deg`);
       parts.root.classList.toggle('off', !ready);
       parts.count.textContent = left === null ? '' : String(left);
     }
@@ -260,7 +200,7 @@ export class Hud {
     words.append(el('b', '', findName(find)), el('span', '', findLine(find)));
     const change = findChange(sim.hero, find);
     if (change) words.append(el('em', '', change));
-    this.found.replaceChildren(findIcon(find, 2), words);
+    this.found.replaceChildren(findIcon(find, 64), words);
   }
 
   say(who: string, line: string, as: 'wick' | 'person' | 'foe' = 'person'): void {
@@ -280,9 +220,27 @@ export class Hud {
   }
 
   /** The page goes dark with a name on it while the next place is built. */
-  drop(name: string, line: string): void {
-    this.curtain.replaceChildren(el('b', '', name), el('span', '', line));
-    this.curtain.classList.add('up');
+  drop(name: string, line: string, kind = ''): void {
+    const bar = el('div', 'load');
+    this.loadBar = el('i');
+    bar.append(this.loadBar);
+    this.curtain.replaceChildren(el('b', '', name), el('span', '', line), bar);
+    this.curtain.className = `curtain up ${kind}`;
+  }
+  /** How much of the next place has come. It only shows once it has taken a moment. */
+  loaded(share: number): void {
+    if (this.loadBar) this.loadBar.style.transform = `scaleX(${share})`;
+  }
+  /** It didn't come: say so, and a way to ask again. */
+  trouble(again: () => void): void {
+    const button = el('button', 'go', 'Try again');
+    button.setAttribute('type', 'button');
+    button.addEventListener('click', again, { once: true });
+    this.curtain.replaceChildren(
+      el('b', '', 'The light went out'),
+      el('span', '', "The next place didn't load. Check your connection."),
+      button,
+    );
   }
   lift(): void {
     this.curtain.classList.remove('up');

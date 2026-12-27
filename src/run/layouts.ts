@@ -1,4 +1,3 @@
-import type { PersonId } from '../art/cast';
 import { TILE_SIZE } from '../config/constants';
 import {
   BLOCKING_TILES,
@@ -64,6 +63,9 @@ const FLAT_SECRETS: ReadonlySet<string> = new Set([
   'bridge-keystone',
   'cellar-hatch',
 ]);
+
+/** Whoever stands still to be talked to. */
+export type PersonId = 'innkeeper' | 'ferryman' | 'outfitter' | 'fettler' | 'keeper' | 'crow';
 
 export interface Prop extends Point {
   sprite: string;

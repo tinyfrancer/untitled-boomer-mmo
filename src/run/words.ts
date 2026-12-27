@@ -1,5 +1,5 @@
-import type { PersonId } from '../art/cast';
 import type { FoeKind } from './foes';
+import type { PersonId } from './layouts';
 import type { RegionId } from './road';
 
 /**

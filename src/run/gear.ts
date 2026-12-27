@@ -1,42 +1,4 @@
-import type { Outfit } from '../art/outfit';
-import {
-  BANDANA,
-  BREECHES,
-  CAP,
-  CLOAKED_PLATE,
-  COWL,
-  GREAVES,
-  HAT,
-  HELM,
-  HOOD,
-  JERKIN,
-  PLATE,
-  ROBE_PIECE,
-  STUDDED_JERKIN,
-  TRIMMED_ROBE,
-  VEST,
-} from '../art/sprites/armour';
-import {
-  APPRENTICE_STAFF,
-  BARROW_STAFF,
-  BEARDED_AXE,
-  CRYSTAL_STAFF,
-  CUTLASS,
-  FELLING_AXE,
-  HEATER_SHIELD,
-  LANTERN,
-  LEAF_BLADE,
-  LONGBOW,
-  MAUL,
-  ORB,
-  PICKAXE,
-  ROUND_SHIELD,
-  RUSTY_SWORD,
-  SHORT_BOW,
-  SICKLE,
-} from '../art/sprites/weapons';
 import type { ClassId } from '../types/ids';
-import type { Wield } from '../art/wardrobe';
 import {
   KIT,
   LESSONS,
@@ -89,7 +51,6 @@ export interface Arms {
   classId: ClassId;
   name: string;
   trick: ArmsTrick;
-  wield: Wield;
   /** Only off the one who carried it. */
   from?: 'hollis' | 'orlath';
 }
@@ -98,539 +59,339 @@ export interface Suit {
   classId: ClassId;
   name: string;
   trick: SuitTrick;
-  worn: Omit<Outfit, 'weapon'>;
 }
-
-const plate = (ramp: 'tierIron' | 'tierSteel' | 'grave') => ({
-  helmet: { piece: HELM, ramp },
-  chest: { piece: ramp === 'tierIron' ? PLATE : CLOAKED_PLATE, ramp },
-  legs: { piece: GREAVES, ramp },
-});
-const oilskins = {
-  helmet: { piece: CAP, ramp: 'oilskin' },
-  chest: { piece: VEST, ramp: 'oilskin' },
-  legs: { piece: BREECHES, ramp: 'linen' },
-} as const;
 
 export const ARMS = {
   'rusty-sword': {
     classId: 'warrior',
     name: 'Rusty Sword',
     trick: 'none',
-    wield: { art: RUSTY_SWORD },
   },
   'carters-axe': {
     classId: 'warrior',
     name: "Carter's Axe",
     trick: 'splitting',
-    wield: { art: BEARDED_AXE, blade: 'tierBrown' },
   },
   'smugglers-cutlass': {
     classId: 'warrior',
     name: "Smuggler's Cutlass",
     trick: 'quick',
-    wield: { art: CUTLASS, blade: 'tierIron' },
   },
   'salt-iron-sword': {
     classId: 'warrior',
     name: 'Salt-Iron Sword',
     trick: 'chilling',
-    wield: { art: RUSTY_SWORD, blade: 'spray' },
   },
   'cut-pick': {
     classId: 'warrior',
     name: "Quarryman's Pick",
     trick: 'cruel',
-    wield: { art: PICKAXE, blade: 'tierSteel' },
   },
   'felling-axe': {
     classId: 'warrior',
     name: 'Felling Axe',
     trick: 'keen',
-    wield: { art: FELLING_AXE, blade: 'tierSteel' },
   },
   'goblin-maul': {
     classId: 'warrior',
     name: 'Goblin Maul',
     trick: 'patient',
-    wield: { art: MAUL, blade: 'masonry' },
   },
   'cutthroats-blade': {
     classId: 'warrior',
     name: "Cutthroat's Blade",
     trick: 'bleeding',
-    wield: { art: CUTLASS, blade: 'crimson' },
     from: 'hollis',
   },
   'barrow-blade': {
     classId: 'warrior',
     name: 'Barrow Blade',
     trick: 'thirsty',
-    wield: { art: LEAF_BLADE, blade: 'grave', fitting: 'gold' },
   },
   'blasting-maul': {
     classId: 'warrior',
     name: 'Blasting Maul',
     trick: 'bursting',
-    wield: { art: MAUL, blade: 'fire', haft: 'char' },
   },
   'reaping-hook': {
     classId: 'warrior',
     name: 'Reaping Hook',
     trick: 'mounting',
-    wield: { art: SICKLE, blade: 'tierSteel', haft: 'crimson' },
   },
   'greyford-sword': {
     classId: 'warrior',
     name: 'Greyford Sword',
     trick: 'sudden',
-    wield: { art: LEAF_BLADE, blade: 'gold', fitting: 'crimson' },
   },
 
   'apprentice-staff': {
     classId: 'wizard',
     name: 'Apprentice Staff',
     trick: 'none',
-    wield: { art: APPRENTICE_STAFF },
   },
   'driftwood-staff': {
     classId: 'wizard',
     name: 'Driftwood Staff',
     trick: 'long',
-    wield: { art: APPRENTICE_STAFF, haft: 'bone', gem: 'spray' },
   },
   'ember-staff': {
     classId: 'wizard',
     name: 'Ember Staff',
     trick: 'burning',
-    wield: { art: CRYSTAL_STAFF, gem: 'fire' },
   },
   'reed-staff': {
     classId: 'wizard',
     name: 'Reed Staff',
     trick: 'splitting',
-    wield: { art: APPRENTICE_STAFF, haft: 'oilskin', gem: 'nature' },
   },
   'sea-glass-staff': {
     classId: 'wizard',
     name: 'Sea-Glass Staff',
     trick: 'chilling',
-    wield: { art: CRYSTAL_STAFF, haft: 'tierIron', gem: 'teal' },
   },
   'hedge-staff': {
     classId: 'wizard',
     name: 'Hedge Staff',
     trick: 'quick',
-    wield: { art: APPRENTICE_STAFF, haft: 'leather', gem: 'yellow' },
   },
   'stolen-staff': {
     classId: 'wizard',
     name: 'Stolen Staff',
     trick: 'keen',
-    wield: { art: CRYSTAL_STAFF, gem: 'purple' },
     from: 'hollis',
   },
   'barrow-staff': {
     classId: 'wizard',
     name: 'Barrow Staff',
     trick: 'thirsty',
-    wield: { art: BARROW_STAFF, haft: 'grave', gem: 'purple' },
   },
   'blasting-rod': {
     classId: 'wizard',
     name: 'Blasting Rod',
     trick: 'bursting',
-    wield: { art: CRYSTAL_STAFF, haft: 'char', gem: 'red' },
   },
   'millers-staff': {
     classId: 'wizard',
     name: "Miller's Staff",
     trick: 'mounting',
-    wield: { art: APPRENTICE_STAFF, haft: 'linen', gem: 'blood' },
   },
   'greyford-staff': {
     classId: 'wizard',
     name: 'Greyford Staff',
     trick: 'sudden',
-    wield: { art: BARROW_STAFF, haft: 'gold', gem: 'red' },
   },
 
-  shortbow: { classId: 'ranger', name: 'Shortbow', trick: 'none', wield: { art: SHORT_BOW } },
+  shortbow: { classId: 'ranger', name: 'Shortbow', trick: 'none' },
   'hunting-bow': {
     classId: 'ranger',
     name: 'Hunting Bow',
     trick: 'keen',
-    wield: { art: SHORT_BOW, haft: 'tierBrown' },
   },
   'willow-bow': {
     classId: 'ranger',
     name: 'Willow Bow',
     trick: 'quick',
-    wield: { art: SHORT_BOW, haft: 'thatch' },
   },
   'harpooners-bow': {
     classId: 'ranger',
     name: "Harpooner's Bow",
     trick: 'splitting',
-    wield: { art: LONGBOW, haft: 'tierSteel' },
   },
   'fen-longbow': {
     classId: 'ranger',
     name: 'Fen Longbow',
     trick: 'long',
-    wield: { art: LONGBOW, haft: 'oilskin' },
   },
   'ash-bow': {
     classId: 'ranger',
     name: 'Ash Bow',
     trick: 'burning',
-    wield: { art: SHORT_BOW, haft: 'crimson' },
   },
   'salt-horn-bow': {
     classId: 'ranger',
     name: 'Salt-Horn Bow',
     trick: 'chilling',
-    wield: { art: SHORT_BOW, haft: 'spray' },
   },
   'poachers-bow': {
     classId: 'ranger',
     name: "Poacher's Bow",
     trick: 'patient',
-    wield: { art: SHORT_BOW, haft: 'leather' },
     from: 'hollis',
   },
   'barrow-longbow': {
     classId: 'ranger',
     name: 'Barrow Longbow',
     trick: 'thirsty',
-    wield: { art: LONGBOW, haft: 'bone' },
   },
   'blasting-bow': {
     classId: 'ranger',
     name: 'Blasting Bow',
     trick: 'bursting',
-    wield: { art: LONGBOW, haft: 'fire' },
   },
   'drovers-bow': {
     classId: 'ranger',
     name: "Drover's Bow",
     trick: 'mounting',
-    wield: { art: SHORT_BOW, haft: 'ochre' },
   },
   'greyford-bow': {
     classId: 'ranger',
     name: 'Greyford Bow',
     trick: 'sudden',
-    wield: { art: LONGBOW, haft: 'gold' },
   },
 } as const satisfies Record<string, Arms>;
-
-const round = (ramp: 'tierBrown' | 'grave' | 'red') => ({ art: ROUND_SHIELD, ramp }) as const;
-const orb = { art: ORB, ramp: 'arcane', glow: 'arcane' } as const;
-const quiver = (ramp: 'leather' | 'tierStudded' | 'grave') => ({ art: 'quiver', ramp }) as const;
 
 export const SUITS = {
   'road-leathers': {
     classId: 'warrior',
     name: 'Road Leathers',
     trick: 'none',
-    worn: {
-      helmet: null,
-      chest: { piece: JERKIN, ramp: 'tierBrown' },
-      legs: { piece: BREECHES, ramp: 'tierBrown' },
-      offhand: round('tierBrown'),
-    },
   },
   'studded-set': {
     classId: 'warrior',
     name: 'Studded Leathers',
     trick: 'light',
-    worn: {
-      helmet: { piece: CAP, ramp: 'tierStudded' },
-      chest: { piece: STUDDED_JERKIN, ramp: 'tierStudded' },
-      legs: { piece: BREECHES, ramp: 'tierStudded' },
-      offhand: round('tierBrown'),
-    },
   },
   'iron-plate': {
     classId: 'warrior',
     name: 'Iron Plate',
     trick: 'hale',
-    worn: { ...plate('tierIron'), offhand: { art: HEATER_SHIELD, ramp: 'tierIron' } },
   },
   'steel-plate': {
     classId: 'warrior',
     name: 'Steel Plate',
     trick: 'thorned',
-    worn: { ...plate('tierSteel'), offhand: { art: HEATER_SHIELD, ramp: 'tierSteel' } },
   },
   'militia-plate': {
     classId: 'warrior',
     name: 'Militia Plate',
     trick: 'warded',
-    worn: {
-      helmet: { piece: CAP, ramp: 'crimson' },
-      chest: { piece: PLATE, ramp: 'tierBrown' },
-      legs: { piece: GREAVES, ramp: 'tierBrown' },
-      offhand: round('red'),
-    },
   },
   'red-rags': {
     classId: 'warrior',
     name: 'Stolen Rags',
     trick: 'nimble',
-    worn: {
-      helmet: { piece: BANDANA, ramp: 'crimson' },
-      chest: { piece: STUDDED_JERKIN, ramp: 'leather' },
-      legs: { piece: BREECHES, ramp: 'leather' },
-      offhand: round('tierBrown'),
-    },
   },
   'dockers-oilskins': {
     classId: 'warrior',
     name: "Docker's Oilskins",
     trick: 'packed',
-    worn: { ...oilskins, offhand: round('tierBrown') },
   },
   'grave-plate': {
     classId: 'warrior',
     name: 'Grave Plate',
     trick: 'stubborn',
-    worn: { ...plate('grave'), offhand: round('grave') },
   },
   'drovers-coat': {
     classId: 'warrior',
     name: "Drover's Coat",
     trick: 'eager',
-    worn: {
-      helmet: { piece: CAP, ramp: 'ochre' },
-      chest: { piece: VEST, ramp: 'ochre' },
-      legs: { piece: BREECHES, ramp: 'leather' },
-      offhand: round('red'),
-    },
   },
   'watchmans-plate': {
     classId: 'warrior',
     name: "Watchman's Plate",
     trick: 'wary',
-    worn: {
-      helmet: { piece: HELM, ramp: 'blue' },
-      chest: { piece: CLOAKED_PLATE, ramp: 'blue' },
-      legs: { piece: GREAVES, ramp: 'blue' },
-      offhand: { art: HEATER_SHIELD, ramp: 'gold' },
-    },
   },
 
   'plain-robe': {
     classId: 'wizard',
     name: 'Plain Robe',
     trick: 'none',
-    worn: {
-      helmet: null,
-      chest: { piece: ROBE_PIECE, ramp: 'tierBrown' },
-      legs: null,
-      offhand: null,
-    },
   },
   'hedge-robe': {
     classId: 'wizard',
     name: 'Hedge Robe',
     trick: 'ready',
-    worn: {
-      helmet: { piece: HAT, ramp: 'violet' },
-      chest: { piece: ROBE_PIECE, ramp: 'violet' },
-      legs: null,
-      offhand: orb,
-    },
   },
   'fenweave-robe': {
     classId: 'wizard',
     name: 'Fenweave Robe',
     trick: 'warded',
-    worn: {
-      helmet: { piece: HOOD, ramp: 'tierFenweave' },
-      chest: { piece: TRIMMED_ROBE, ramp: 'tierFenweave' },
-      legs: null,
-      offhand: orb,
-    },
   },
   'fenhide-coat': {
     classId: 'wizard',
     name: 'Fenhide Coat',
     trick: 'light',
-    worn: {
-      helmet: { piece: COWL, ramp: 'tierFenhide' },
-      chest: { piece: VEST, ramp: 'tierFenhide' },
-      legs: { piece: BREECHES, ramp: 'tierFenhide' },
-      offhand: orb,
-    },
   },
   'nettle-robe': {
     classId: 'wizard',
     name: 'Nettle Robe',
     trick: 'thorned',
-    worn: {
-      helmet: { piece: HAT, ramp: 'forest' },
-      chest: { piece: TRIMMED_ROBE, ramp: 'forest' },
-      legs: null,
-      offhand: orb,
-    },
   },
   'wool-robe': {
     classId: 'wizard',
     name: 'Winter Wool',
     trick: 'hale',
-    worn: {
-      helmet: { piece: HOOD, ramp: 'crimson' },
-      chest: { piece: ROBE_PIECE, ramp: 'crimson' },
-      legs: null,
-      offhand: null,
-    },
   },
   'ferrymans-oilskins': {
     classId: 'wizard',
     name: "Ferryman's Oilskins",
     trick: 'packed',
-    worn: { ...oilskins, offhand: orb },
   },
   'grave-shroud': {
     classId: 'wizard',
     name: 'Grave Shroud',
     trick: 'stubborn',
-    worn: {
-      helmet: { piece: HOOD, ramp: 'grave' },
-      chest: { piece: TRIMMED_ROBE, ramp: 'grave' },
-      legs: null,
-      offhand: { art: LANTERN, ramp: 'grave', glow: 'nature' },
-    },
   },
   'millers-whites': {
     classId: 'wizard',
     name: "Miller's Whites",
     trick: 'eager',
-    worn: {
-      helmet: { piece: HAT, ramp: 'linen' },
-      chest: { piece: ROBE_PIECE, ramp: 'linen' },
-      legs: null,
-      offhand: orb,
-    },
   },
   'watchmans-robe': {
     classId: 'wizard',
     name: "Watchman's Robe",
     trick: 'wary',
-    worn: {
-      helmet: { piece: HOOD, ramp: 'blue' },
-      chest: { piece: TRIMMED_ROBE, ramp: 'blue' },
-      legs: null,
-      offhand: { art: LANTERN, ramp: 'gold', glow: 'fire' },
-    },
   },
 
   'hide-jerkin': {
     classId: 'ranger',
     name: 'Hide Jerkin',
     trick: 'none',
-    worn: {
-      helmet: null,
-      chest: { piece: JERKIN, ramp: 'leather' },
-      legs: { piece: BREECHES, ramp: 'leather' },
-      offhand: quiver('leather'),
-    },
   },
   'poachers-greens': {
     classId: 'ranger',
     name: "Poacher's Greens",
     trick: 'light',
-    worn: {
-      helmet: { piece: HOOD, ramp: 'forest' },
-      chest: { piece: VEST, ramp: 'forest' },
-      legs: { piece: BREECHES, ramp: 'leather' },
-      offhand: quiver('leather'),
-    },
   },
   'studded-hide': {
     classId: 'ranger',
     name: 'Studded Hide',
     trick: 'hale',
-    worn: {
-      helmet: { piece: CAP, ramp: 'tierStudded' },
-      chest: { piece: STUDDED_JERKIN, ramp: 'tierStudded' },
-      legs: { piece: BREECHES, ramp: 'tierStudded' },
-      offhand: quiver('tierStudded'),
-    },
   },
   'red-scarf': {
     classId: 'ranger',
     name: 'Stolen Rags',
     trick: 'nimble',
-    worn: {
-      helmet: { piece: BANDANA, ramp: 'crimson' },
-      chest: { piece: JERKIN, ramp: 'tierBrown' },
-      legs: { piece: BREECHES, ramp: 'tierBrown' },
-      offhand: quiver('leather'),
-    },
   },
   'fenweave-wraps': {
     classId: 'ranger',
     name: 'Fenweave Wraps',
     trick: 'ready',
-    worn: {
-      helmet: { piece: HOOD, ramp: 'tierFenweave' },
-      chest: { piece: VEST, ramp: 'tierFenweave' },
-      legs: { piece: BREECHES, ramp: 'tierFenweave' },
-      offhand: quiver('leather'),
-    },
   },
   'boiled-leather': {
     classId: 'ranger',
     name: 'Boiled Leather',
     trick: 'warded',
-    worn: {
-      helmet: { piece: CAP, ramp: 'tierFenhide' },
-      chest: { piece: STUDDED_JERKIN, ramp: 'tierFenhide' },
-      legs: { piece: BREECHES, ramp: 'tierFenhide' },
-      offhand: quiver('tierStudded'),
-    },
   },
   'fishers-oilskins': {
     classId: 'ranger',
     name: "Fisher's Oilskins",
     trick: 'packed',
-    worn: { ...oilskins, offhand: quiver('leather') },
   },
   'grave-wraps': {
     classId: 'ranger',
     name: 'Grave Wraps',
     trick: 'stubborn',
-    worn: {
-      helmet: { piece: HOOD, ramp: 'grave' },
-      chest: { piece: STUDDED_JERKIN, ramp: 'grave' },
-      legs: { piece: BREECHES, ramp: 'grave' },
-      offhand: quiver('grave'),
-    },
   },
   'carters-coat': {
     classId: 'ranger',
     name: "Carter's Coat",
     trick: 'eager',
-    worn: {
-      helmet: { piece: HAT, ramp: 'ochre' },
-      chest: { piece: VEST, ramp: 'ochre' },
-      legs: { piece: BREECHES, ramp: 'leather' },
-      offhand: quiver('leather'),
-    },
   },
   'watchmans-cloak': {
     classId: 'ranger',
     name: "Watchman's Cloak",
     trick: 'wary',
-    worn: {
-      helmet: { piece: COWL, ramp: 'blue' },
-      chest: { piece: VEST, ramp: 'blue' },
-      legs: { piece: BREECHES, ramp: 'blue' },
-      offhand: quiver('tierStudded'),
-    },
   },
 } as const satisfies Record<string, Suit>;
 

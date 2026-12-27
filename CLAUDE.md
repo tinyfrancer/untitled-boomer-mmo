@@ -15,9 +15,11 @@ engineer.
 banked or left running. Saves are separate. The two repositories are never edited in one change, and a
 fact both games state is settled in `docs/lore/` first.
 
-**Art is next, and not yet**: both games are to be redrawn in one style once the gameplay is settled.
-Until then new things are drawn in the style there is (`docs/architecture/art.md`), and drawing stays
-apart from rules so it can be swapped whole.
+**It is called Candle Coast: Nightfall** on the page, and the other game is to be Candle Coast: Hearth.
+The repositories and addresses keep their old names until the user says otherwise.
+
+**It is drawn in ink** (`docs/architecture/art.md`), and Hearth is next. The user approved the figures as
+they are, so a new one is made to stand beside them. Drawing stays apart from rules.
 
 **The world's lore is `docs/lore/`** (decision 114). A new name, person or line is taken from it and
 written in its voice, and a fact it lacks is added to it in the same change. **The lore is Claude's**:
@@ -51,15 +53,15 @@ Work happens on a branch and merges through a pull request, never straight to `m
 ## The shape
 
 TypeScript bundled with Vite, no runtime dependency, Canvas 2D for the world and a little HTML over it.
-No image or sound files: art is data compiled at start, sound is synthesised.
+The art is pictures in `public/prints/`, written by `prints/` with the numbers that cut them up; never edit
+either by hand. Sound is synthesised, so there are no sound files.
 
 ```
 src/
   main.ts       The page: the inn, the road, the clock, the sounds, the card at the end
   run/          The rules, headless: the road, the places, the fight, what fights, what is found
-  render2d/     The view, which reads a Sim and never writes one
+  ink/          The view, which reads a Sim and never writes one, and the numbers for the prints
   page/         The stick, the buttons and cards, the save
-  art/          Sprites as data, the palette and the compiler
   audio/        Every sound, synthesised from a recipe
   systems/      Collision, sight, movement and pathing
   world/        Chase: how something follows you round a corner

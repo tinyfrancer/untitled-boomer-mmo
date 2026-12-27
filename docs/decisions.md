@@ -3996,3 +3996,23 @@ Version 2's plan (`docs/archive/v2/`) stops here with its later phases unbuilt.
 - **What has been carried hangs over the bar.** Progress is seen on the way in and not only looked up.
 - **The later nights were made winnable.** Quick hands won none of the last three before this: the
   multipliers stacked. They now win about one in three on the last.
+
+## 152. The game is redrawn in ink, from picture files, and is called Candle Coast: Nightfall
+
+**2026-12-26 · the user, who picked ink out of three looks, played a room of it, and then the whole game: "Looks great, amazing art direction", "Release it"**
+
+- **Ink**, a colored print lit by a lamp, for this game and the other. **Rejected:** better pixels, which
+  is what there was; and paint, which is soft where a fight on a phone needs an edge.
+- **Picture files, which ends decision 81's "the art is data".** That rule kept the art free of a
+  renderer and the page free of downloads. It can't hold a line that swells or a stroke of shade, and a
+  place drawn that way in code would be cut fresh on every phone. The price is a download for each place,
+  paid behind its name and once. **Rejected:** drawing it live on the graphics chip, which is a shader to
+  keep working on every phone in exchange for a small file.
+- **Two whole plates a place, one by each light**, and the lamp shows one through the other.
+  **Rejected:** tinting one plate, which is a warm filter and not firelight.
+- **The programs that draw it are in the repository** (`prints/`), beside what they wrote, so a new enemy
+  is drawn by the same hand. **Rejected:** keeping only the pictures.
+- **The sprites, their compiler and their view are deleted**, with their tests. They are in this
+  repository's history up to `8c60c2c`.
+- **The name is on the page and not in the address.** The save stays under its old key, since a new one
+  would lose the book and the wall.

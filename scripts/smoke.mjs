@@ -12,6 +12,8 @@ import { chromium } from 'playwright';
 
 const URL = process.env.SMOKE_URL ?? 'http://localhost:5173';
 const OUT = '.smoke';
+/** Where the warrior stands in the inn, on a screen this size. */
+const WARRIOR = /** @type {const} */ ([100, 295]);
 mkdirSync(OUT, { recursive: true });
 
 /** @type {string[]} */
@@ -38,20 +40,32 @@ const at = () =>
     const player = window.boomer.sim?.player;
     return { x: player?.x ?? 0, y: player?.y ?? 0 };
   });
+/** Every place is fetched and unpacked behind a curtain: this is it going up. */
+const settled = () =>
+  page.waitForFunction(() => window.boomer !== undefined && !window.boomer.busy, null, {
+    timeout: 60_000,
+  });
+/**
+ * Whether something comes true within a while. The page draws at whatever speed the machine can,
+ * which on one with no graphics card is a few pictures a second, so nothing here counts on a clock.
+ * @param {(from: number) => boolean} what @param {number} [from]
+ */
+const soon = (what, from = 0) =>
+  page.waitForFunction(what, from, { timeout: 15_000 }).then(
+    () => true,
+    () => false,
+  );
 /** @param {number} ms */
-const pass = (ms) =>
-  page.evaluate((ms) => {
-    for (let t = 0; t < ms; t += 16) window.boomer.advance(16);
-  }, ms);
+const pass = (ms) => page.evaluate((ms) => window.boomer.pass(ms), ms);
 
 await page.goto(URL);
-await page.waitForFunction(() => window.boomer !== undefined, null, { timeout: 60_000 });
+await settled();
 await page.waitForSelector('.foot p');
 await page.waitForTimeout(400);
 await page.screenshot({ path: `${OUT}/inn.png` });
 
 // --- Thumbs ------------------------------------------------------------------
-await page.touchscreen.tap(95, 385);
+await page.touchscreen.tap(...WARRIOR);
 await page.waitForFunction(() => window.boomer.sim !== null);
 check(true, 'a tap gets somebody up');
 const touch = await context.newCDPSession(page);
@@ -60,15 +74,16 @@ const thumbs = (type, touchPoints) => touch.send('Input.dispatchTouchEvent', { t
 const before = await at();
 await thumbs('touchStart', [{ x: 90, y: 700, id: 1 }]);
 await thumbs('touchMove', [{ x: 140, y: 700, id: 1 }]);
-await page.waitForTimeout(500);
-const after = await at();
-check(after.x > before.x + 20, 'a thumb on the left walks');
+check(
+  await soon((x) => (window.boomer.sim?.player.x ?? 0) > x + 20, before.x),
+  'a thumb on the left walks',
+);
 await thumbs('touchEnd', []);
 
 await page.evaluate(() =>
   window.boomer.at('warrior', { step: 0, region: 'road', place: 'road-1' }),
 );
-await page.waitForTimeout(1500);
+await settled();
 await page.evaluate(() => {
   const { sim } = window.boomer;
   const foe = sim?.foes[0];
@@ -83,14 +98,14 @@ await thumbs('touchStart', [
   { x: 90, y: 680, id: 1 },
   { x: 330, y: 780, id: 2 },
 ]);
-await page.waitForTimeout(400);
-const used = await page.evaluate(() => !window.boomer.sim?.skillState('main').ready);
+const used = await soon(() => window.boomer.sim?.skillState('main').ready === false);
 check(used, 'the other thumb strikes while the first one walks');
 await thumbs('touchEnd', []);
 await page.screenshot({ path: `${OUT}/fight.png` });
 
 // --- Put down and picked up ----------------------------------------------------
 await page.reload();
+await settled();
 await page.waitForSelector('.card.up', { timeout: 30_000 });
 check((await step()) === 0, 'a reload comes back to where the run was');
 await page.getByText('Go on').click();
@@ -137,7 +152,7 @@ for (let k = 0; k < 9; k += 1) {
     }
   });
   await pass(900);
-  await page.waitForTimeout(1300);
+  await settled();
 }
 await pass(9000);
 await page.screenshot({ path: `${OUT}/end.png` });
@@ -154,21 +169,23 @@ check(
   'a night won and a page of the book',
 );
 await page.getByText('Go again').click();
-await page.waitForTimeout(900);
+await settled();
 check((await step()) === 0, 'and starts again from it');
 
 // --- What there is to come back to ---------------------------------------------
 await page.evaluate(() => window.boomer.inn());
+await settled();
 await page.locator('.foot .small').first().click();
 await page.locator('.tab').nth(2).click();
 await page.locator('.cell').nth(3).click();
 await page.screenshot({ path: `${OUT}/book.png` });
 check(await page.locator('.entry b').isVisible(), 'the book opens and says what a thing is');
 await page.getByText('Back').click();
-await page.touchscreen.tap(107, 385);
+await page.touchscreen.tap(...WARRIOR);
 check(await page.getByText('Night 2').isVisible(), 'a class shows the night it is on');
 await page.locator('.cell').nth(0).click();
 await page.getByText('Go out').click();
+await settled();
 await pass(100);
 check(
   await page.evaluate(() => window.boomer.sim !== null && window.boomer.kept.pick.warrior === 0),
