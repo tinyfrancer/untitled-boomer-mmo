@@ -33,9 +33,15 @@ find is forfeit: pushing on hurt is always the player's decision and never the o
 - **Nothing pays for waiting.** No health comes back by standing still, nothing is gathered, made,
   sold or left running. That is Hearth and Harbour's side of the world.
 - **What is red on the ground is exactly what hurts**, less a little kindness at the edge
-  (`TUNE.grace`). Every heavy blow is announced; an ordinary swing is small and is not.
-- **Every heavy blow leaves whoever threw it open** somewhere, which is when to hit back. A shelled
-  one is hardly worth hitting until then.
+  (`TUNE.grace`). **Every blow is announced**, an ordinary swing (`jab`) included. What sets a heavy
+  one apart is that it breaks off a spell.
+- **One thing to read at a time.** Two at most press the player and the rest stand off
+  (`TUNE.press`, `waitAt`); one starts a blow, and there is a breath before the next may
+  (`turnFor`, `breathMs`). The next lot comes when the last is down and not before.
+- **Every blow leaves whoever threw it open** somewhere, for longer when it missed (`TUNE.opens`),
+  which is when to hit back. A shelled one is hardly worth hitting until then.
+- **Standing is as good as running.** Somebody who stays put, reads the red, steps off it and hits
+  back should win about as often as somebody who never stops moving.
 - **Each kind of enemy asks one thing no other does.** A new one earns its place with a move, not a
   number.
 - **A find is a trick first.** No two weapons, and no two suits, of a class share one (a test holds
@@ -81,7 +87,9 @@ bun tests/run/player.ts 60 2          # on the third night
 bun tests/run/player.ts 60 0 first/wizard
 ```
 
-On the last night a sharp hand should win about one in three. On the first it should win about three in four, a decent one about half, and somebody's
-first few goes about one in ten, mostly ending in the Cellar. A machine takes five to six minutes over
+On the first night a sharp hand should win about four in five, a decent one about two in three, and
+somebody's first few goes about one in four, mostly ending in the Cellar. On the last a sharp one
+should win a little under half. A fourth hand, `stands: true`, never backs off to shoot: it should do
+about as well as the same hand without. A machine takes five to six minutes over
 a win and never looks about, so a person takes something like twice that. `player.test.ts` holds the
 part that must never stop being true: no run gets stuck, and quick hands do better than slow ones.

@@ -36,7 +36,7 @@ export const SUIT_TRICKS = {
   none: '',
   warded: 'Soaks the first 22 of every fight.',
   light: 'You walk a sixth faster.',
-  thorned: 'Whoever swings at you takes it back.',
+  thorned: 'Whoever strikes you takes some of it back.',
   nimble: 'Step clear of the red and your next blow lands double.',
   ready: 'Step clear of the red and your buttons come back sooner.',
   stubborn: 'Once, the blow that should end you leaves you standing.',
