@@ -20,6 +20,8 @@ export interface Hand {
   press: number;
   /** Goes for the skulls. */
   bold: boolean;
+  /** Never backs off to shoot: only ever moves to get in reach, or off the red. */
+  stands?: boolean;
 }
 export const HANDS = {
   sharp: { reactMs: 280, misses: 0.06, press: 6, bold: true },
@@ -172,7 +174,7 @@ export function playPlace(
       const close = dist(nearest, p) - nearest.half;
       if (!threatened) {
         if (gap > near || !sees) move = go(foe);
-        else if (kit.standToStrike && close < 60 && rng() < 0.6) {
+        else if (!hand.stands && kit.standToStrike && close < 60 && rng() < 0.6) {
           // Backs off to shoot again, along whichever way is open.
           if (rng() < 0.01) strafe = -strafe;
           const away = Math.atan2(p.y - nearest.y, p.x - nearest.x) + strafe * 0.7;

@@ -51,7 +51,7 @@ describe('the red on the ground', () => {
     const foe = face(sim);
     const before = sim.hero.hp;
     sim.ring(foe, 'Spin', { r: 110, ms: 500, power: 20, open: 900 });
-    const events = pass(sim, 520, { x: 0, y: 1 });
+    const events = pass(sim, 600, { x: 0, y: 1 });
     expect(sim.hero.hp).toBe(before);
     expect(events.some((event) => event.kind === 'missed')).toBe(true);
     expect(foe.state).toBe('open');
@@ -112,6 +112,82 @@ describe('a blow', () => {
     face(sim, 120);
     expect(sim.press('main')).toBe(true);
     expect(sim.skillState('main').ready).toBe(false);
+  });
+});
+
+describe('the pace of a fight', () => {
+  const wizard = (lots: FoeKind[][] = [['rag']]): Sim =>
+    place('road-1', { hero: newHero('wizard'), lots });
+  /** One of them close enough to swing, and about to. */
+  const close = (sim: Sim): Sim['foes'][number] => {
+    const foe = face(sim, 60);
+    foe.nextSwingAt = 0;
+    return foe;
+  };
+
+  it('never hurts anybody without the red coming first', () => {
+    const sim = wizard([
+      ['rag', 'rat', 'crab', 'goblin'],
+      ['wight', 'raider', 'rat'],
+    ]);
+    const warnedSince = new Map<string, number>();
+    let hits = 0;
+    for (let t = 0; t < 40_000; t += 16) {
+      sim.hero.hp = sim.player.stats.maxHp;
+      for (const { name, bornAt } of sim.dangers) warnedSince.set(name, bornAt);
+      const before = sim.hero.hp;
+      const now = sim.now;
+      sim.update(16, STILL);
+      if (sim.hero.hp >= before) continue;
+      hits += 1;
+      // Somebody's red had been down for half a second or more.
+      expect([...warnedSince.values()].some((born) => now - born > 450)).toBe(true);
+    }
+    expect(hits).toBeGreaterThan(5);
+  });
+
+  it('has one start a blow at a time, two press, and the rest stand off', () => {
+    const sim = wizard([['rag', 'rag', 'rag', 'rag']]);
+    let [winding, pressing] = [0, 0];
+    for (let t = 0; t < 12_000; t += 16) {
+      sim.hero.hp = sim.player.stats.maxHp;
+      sim.update(16, STILL);
+      winding = Math.max(winding, sim.foes.filter((foe) => foe.state === 'windup').length);
+      pressing = Math.max(pressing, sim.foes.filter((foe) => foe.alive && foe.pressing).length);
+    }
+    expect(winding).toBe(1);
+    expect(pressing).toBe(2);
+  });
+
+  it('leaves them open for longer when they miss', () => {
+    const open = (move: typeof STILL): number => {
+      const sim = wizard();
+      const foe = close(sim);
+      for (let t = 0; t < 2000 && foe.state !== 'open'; t += 16) sim.update(16, move);
+      expect(foe.state).toBe('open');
+      return foe.leftMs;
+    };
+    expect(open({ x: 0, y: 1 })).toBeGreaterThan(open(STILL) * 1.8);
+  });
+
+  it('does not let an ordinary swing break off a spell, though a heavy blow does', () => {
+    const casts = (heavy: boolean): boolean => {
+      const sim = wizard();
+      const foe = close(sim);
+      if (heavy) {
+        foe.nextSwingAt = 1e9;
+        sim.ring(foe, 'Spin', { r: 110, ms: 650, power: 5, open: 900 });
+      }
+      while (sim.dangers.length === 0) sim.update(16, STILL);
+      while (sim.dangers[0]!.landsAt - sim.now > 200) sim.update(16, STILL);
+      const before = sim.hero.hp;
+      expect(sim.press('main')).toBe(true);
+      while (sim.dangers.length > 0) sim.update(16, STILL);
+      expect(sim.hero.hp).toBeLessThan(before);
+      return sim.player.casting !== null;
+    };
+    expect(casts(false)).toBe(true);
+    expect(casts(true)).toBe(false);
   });
 });
 

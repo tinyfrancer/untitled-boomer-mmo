@@ -82,7 +82,7 @@ export const KIT: Record<ClassId, Kit> = {
   warrior: {
     name: 'Warrior',
     how: 'Swings on the move',
-    hp: 104,
+    hp: 90,
     power: 26,
     reach: 66,
     swingMs: 950,

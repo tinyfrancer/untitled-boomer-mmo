@@ -27,6 +27,12 @@ describe('a whole run', () => {
     }
   }, 60_000);
 
+  it('can be won by a wizard who stands their ground and only steps off the red', () => {
+    const hand = { ...HANDS.decent, stands: true };
+    const runs = seeds.concat(7, 8, 9, 10, 11, 12).map((seed) => playRun('wizard', hand, seed));
+    expect(runs.filter((run) => run.won).length).toBeGreaterThan(3);
+  }, 60_000);
+
   it('can be won on the last night by quick hands, though not often', () => {
     const last = CLASS_IDS.flatMap((classId) =>
       seeds.concat(7, 8, 9, 10).map((seed) => playRun(classId, HANDS.sharp, seed, 5)),

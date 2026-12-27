@@ -596,7 +596,7 @@ export class InkView {
           break;
         case 'wind-up':
           this.of(e.by).name = e.name;
-          if (e.by.row.big || sim.foes.filter((foe) => foe.awake).length < 3)
+          if (!e.light && (e.by.row.big || sim.foes.filter((foe) => foe.awake).length < 3))
             words.say(
               e.name,
               cam.mx(e.by.x),

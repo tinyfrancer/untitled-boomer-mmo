@@ -32,8 +32,10 @@ export interface FoeRow {
   hp: number;
   speed: number;
   notice: number;
+  /** An ordinary swing: what it is worth, how often, and what it is called when it is what did for you. */
   swing: number;
   swingMs: number;
+  jab: string;
   reach: number;
   /** The share of a blow its shell lets through while it is not off balance. */
   shell?: number;
@@ -110,7 +112,7 @@ function goblin(sim: Sim, foe: Foe, gap: number): boolean {
     sim.lob(foe, 'Hot Coals', {
       r: 78,
       ms: 1050,
-      power: 14,
+      power: 12,
       count: 1,
       apart: 0,
       spread: 0,
@@ -441,6 +443,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 330,
     swing: 4,
     swingMs: 1300,
+    jab: 'Bite',
     reach: 58,
     moves: rat,
   },
@@ -453,6 +456,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 330,
     swing: 5,
     swingMs: 1900,
+    jab: 'Nip',
     reach: 62,
     shell: 0.45,
     moves: crab,
@@ -466,6 +470,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 360,
     swing: 5,
     swingMs: 1800,
+    jab: 'Cut',
     reach: 76,
     moves: rag,
   },
@@ -478,6 +483,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 360,
     swing: 4,
     swingMs: 1500,
+    jab: 'Jab',
     reach: 70,
     moves: goblin,
   },
@@ -490,6 +496,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 340,
     swing: 6,
     swingMs: 1700,
+    jab: 'Pick',
     reach: 72,
     moves: miner,
   },
@@ -502,6 +509,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 400,
     swing: 7,
     swingMs: 1900,
+    jab: 'Slap',
     reach: 84,
     moves: lurker,
   },
@@ -514,6 +522,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 380,
     swing: 6,
     swingMs: 1700,
+    jab: 'Poke',
     reach: 84,
     moves: raider,
   },
@@ -526,6 +535,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 400,
     swing: 7,
     swingMs: 1900,
+    jab: 'Nip',
     reach: 66,
     shell: 0.65,
     moves: crawler,
@@ -539,6 +549,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 420,
     swing: 0,
     swingMs: 9e9,
+    jab: 'Touch',
     reach: 0,
     floats: true,
     moves: wisp,
@@ -552,6 +563,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 250,
     swing: 6,
     swingMs: 1700,
+    jab: 'Claw',
     reach: 84,
     moves: wight,
   },
@@ -564,6 +576,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 900,
     swing: 9,
     swingMs: 1700,
+    jab: 'Bite',
     reach: 92,
     big: true,
     moves: bigRat,
@@ -577,6 +590,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 900,
     swing: 10,
     swingMs: 2200,
+    jab: 'Nip',
     reach: 104,
     shell: 0.5,
     big: true,
@@ -591,6 +605,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 900,
     swing: 11,
     swingMs: 1900,
+    jab: 'Cut',
     reach: 100,
     big: true,
     moves: bigRag,
@@ -604,6 +619,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 900,
     swing: 11,
     swingMs: 1900,
+    jab: 'Cuff',
     reach: 100,
     big: true,
     moves: bigGoblin,
@@ -617,6 +633,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 900,
     swing: 12,
     swingMs: 2100,
+    jab: 'Slap',
     reach: 120,
     big: true,
     moves: bigLurker,
@@ -630,6 +647,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 900,
     swing: 11,
     swingMs: 2100,
+    jab: 'Nip',
     reach: 104,
     shell: 0.65,
     big: true,
@@ -644,6 +662,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 400,
     swing: 9,
     swingMs: 1800,
+    jab: 'Cut',
     reach: 104,
     big: true,
     boss: true,
@@ -658,6 +677,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     notice: 400,
     swing: 10,
     swingMs: 2100,
+    jab: 'Backhand',
     reach: 112,
     big: true,
     boss: true,
@@ -669,7 +689,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
  * What a night adds besides the one thing it says it does. Next to nothing: six of
  * them stack, and a last night nobody can win is not a last night.
  */
-export const NIGHTLY = { hp: 0.02, power: 0.015, haste: 0.94, lastBoss: 1.25 } as const;
+export const NIGHTLY = { hp: 0.02, power: 0.1, haste: 0.94, lastBoss: 1.25 } as const;
 
 /** How much more there is to things, and how much harder they hit, by depth and by night. */
 export function scale(depth: number, night: number): { hp: number; power: number; haste: number } {
