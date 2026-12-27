@@ -10,6 +10,8 @@ import {
 import { NIGHTS } from '../run/climb';
 import { CLASS_IDS, KIT } from '../run/kit';
 import type { ClassId } from '../types/ids';
+import { TWIST_MARKS, svg } from '../ink/icons';
+import { TWISTS, TWIST_IDS, TWIST_LINE, type TwistId } from '../run/twists';
 import { el, findIcon, type Card } from './hud';
 import type { Kept } from './kept';
 
@@ -21,6 +23,12 @@ export const found = (kept: Kept, classId?: ClassId): number =>
   (classId ? everyFind(classId) : CLASS_IDS.flatMap(everyFind)).filter(({ id }) => kept.book[id])
     .length;
 export const ALL = CLASS_IDS.flatMap(everyFind).length;
+
+/** Where a weapon that only comes off one of them is to be had. */
+const HELD_BY: Record<NonNullable<Arms['from']>, string> = {
+  hollis: 'Whoever runs the Cellar is holding on to it.',
+  brinebeard: 'The captain in the Grotto is holding on to it.',
+};
 
 const KINDS = { arms: 'weapon', suit: 'suit', lesson: 'lesson' } as const;
 const button = (className: string, does: () => void): HTMLElement => {
@@ -55,7 +63,7 @@ function entry(kept: Kept, classId: ClassId, thing: Thing): HTMLElement[] {
       night >= kept.nights[classId]
         ? `Win night ${night + 1} as the ${KIT[classId].name.toLowerCase()} to put it on the road.`
         : from
-          ? 'Whoever runs the Cellar is holding on to it.'
+          ? HELD_BY[from]
           : "It's out there. Look for the signposts that promise one.",
     ),
   ];
@@ -134,6 +142,31 @@ export function nightCard(
     row.append(cell);
     return cell;
   });
+  const twists = el('div', 'nights twists');
+  const turns: (TwistId | null)[] = [null, ...TWIST_IDS];
+  const turned = turns.map((id) => {
+    const cell = button(`cell${id && kept.twists[classId].includes(id) ? ' won' : ''}`, () => {
+      on.tick();
+      kept.twist[classId] = id;
+      twist();
+    });
+    cell.setAttribute('aria-label', id ? TWISTS[id].name : 'No twist');
+    if (id) cell.innerHTML = svg(TWIST_MARKS[id]);
+    else cell.append(el('b', '', 'None'));
+    twists.append(cell);
+    return cell;
+  });
+  /** What has been asked for on top of the night, and what it pays. */
+  const twist = (): void => {
+    const id = kept.twist[classId];
+    turned.forEach((cell, i) => cell.classList.toggle('on', turns[i] === id));
+    cells.forEach((cell) => cell.classList.remove('read'));
+    if (!id) return pick(kept.pick[classId]);
+    words.replaceChildren(
+      el('b', '', TWISTS[id].name),
+      el('span', '', `${TWISTS[id].line} ${TWIST_LINE}`),
+    );
+  };
   const prize = el('div', 'carried');
   const pick = (night: number): void => {
     cells.forEach((cell, i) => {
@@ -167,12 +200,20 @@ export function nightCard(
     prize.replaceChildren(icon, told);
   };
   pick(kept.pick[classId]);
+  twist();
   const left = kept.left[classId];
   const waiting = left ? [el('p', 'plain', `On the peg for them: ${findName(left)}.`)] : [];
   return {
     title: KIT[classId].name,
     kind: 'night',
-    body: [row, words, prize, ...waiting],
+    body: [
+      row,
+      el('p', 'plain', 'And a twist, if you want one:'),
+      twists,
+      words,
+      prize,
+      ...waiting,
+    ],
     choices: [
       { label: 'Go out', do: on.go },
       { label: 'Back', quiet: true, do: on.back },

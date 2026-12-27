@@ -16,6 +16,8 @@ export type FoeKind =
   | 'crawler'
   | 'wisp'
   | 'wight'
+  | 'deckhand'
+  | 'monkey'
   | 'big-rat'
   | 'big-crab'
   | 'big-rag'
@@ -23,6 +25,7 @@ export type FoeKind =
   | 'big-lurker'
   | 'big-crawler'
   | 'hollis'
+  | 'brinebeard'
   | 'king';
 
 export interface FoeRow {
@@ -41,10 +44,12 @@ export interface FoeRow {
   shell?: number;
   /** Named, with a bar across the top. */
   big?: boolean;
-  /** One of the two at the end of a dungeon, with stages. */
+  /** One of the three at the end of a dungeon, with stages. */
   boss?: boolean;
   /** Floats, so walls and crowds are nothing to it. */
   floats?: boolean;
+  /** At home in the sea: a wave neither knocks it down nor slows it. */
+  salt?: boolean;
   /** Picks a move for where you are standing, or says none suits. */
   moves: (sim: Sim, foe: Foe, gap: number) => boolean;
 }
@@ -205,6 +210,32 @@ function wight(sim: Sim, foe: Foe, gap: number): boolean {
   return again(sim, foe, 3300, 900);
 }
 
+// --- Off the ship ---------------------------------------------------------------
+
+function deckhand(sim: Sim, foe: Foe, gap: number): boolean {
+  if (gap < 130) sim.cone(foe, 'Cutlass', { r: 158, spread: 1.5, ms: 700, power: 16, open: 800 });
+  else if (gap < 380)
+    // All the way across at you, and then a while getting up.
+    sim.rush(foe, 'Boarding Rush', { length: 360, width: 56, ms: 820, power: 16, open: 1300 });
+  else return false;
+  return again(sim, foe, 2700, 1300);
+}
+
+function monkey(sim: Sim, foe: Foe, gap: number): boolean {
+  if (gap > 440) return false;
+  // It lands by whoever is near, and is not particular.
+  sim.lob(foe, 'Powder Keg', {
+    r: 124,
+    ms: 1650,
+    power: 21,
+    count: 1,
+    apart: 0,
+    spread: 0,
+    look: 'keg',
+  });
+  return again(sim, foe, 3900, 1500);
+}
+
 // --- The ones with a skull on the signpost --------------------------------------
 
 function bigRat(sim: Sim, foe: Foe, gap: number): boolean {
@@ -337,7 +368,7 @@ function bigCrawler(sim: Sim, foe: Foe, gap: number): boolean {
   return again(sim, foe, 2900, 700);
 }
 
-// --- The two at the end --------------------------------------------------------
+// --- The three at the end ------------------------------------------------------
 
 /** The gaps between a boss's moves, by stage. */
 const REST = [0, 1450, 1200, 900];
@@ -394,6 +425,58 @@ function hollis(sim: Sim, foe: Foe, gap: number): boolean {
     default:
       sim.rush(foe, 'Lunge', { length: 430, width: 84, ms: 850, power: 23, open: 1300 });
       return again(sim, foe, 1900 + rest, 200);
+  }
+}
+
+function brinebeard(sim: Sim, foe: Foe, gap: number): boolean {
+  const rest = REST[foe.stage]!;
+  const options = ['throw'];
+  if (gap < 240) options.push('sweep', 'sweep');
+  if (foe.stage >= 2) options.push('broadside');
+  if (gap > 280) options.push('board');
+  switch (other(sim, foe, options)) {
+    case 'sweep':
+      // From the second stage he lets the chain out, and goes round again.
+      sim.swell(foe, 'Anchor Sweep', {
+        r: foe.stage === 1 ? [200] : [185, 290],
+        ms: 1100,
+        power: 22,
+        open: foe.stage === 1 ? 1300 : 1700,
+      });
+      return again(sim, foe, (foe.stage === 1 ? 2300 : 3500) + rest, 200);
+    case 'throw':
+      sim.lanes(foe, 'Anchor Throw', {
+        length: 540,
+        width: 82,
+        count: 1,
+        fan: 0,
+        ms: 950,
+        power: 24,
+        open: 1300,
+      });
+      return again(sim, foe, 2200 + rest, 200);
+    case 'broadside':
+      sim.lob(foe, 'Broadside', {
+        r: 80,
+        ms: 1250,
+        power: 20,
+        count: foe.stage === 3 ? 7 : 5,
+        apart: 130,
+        spread: 0,
+        look: 'ball',
+        row: 146,
+      });
+      return again(sim, foe, 1700 + rest, 200);
+    default:
+      sim.rush(foe, 'Haul', {
+        length: 460,
+        width: 92,
+        ms: 900,
+        power: 23,
+        open: 1500,
+        wall: 2300,
+      });
+      return again(sim, foe, 2100 + rest, 200);
   }
 }
 
@@ -458,6 +541,7 @@ export const FOES: Record<FoeKind, FoeRow> = {
     swingMs: 1900,
     jab: 'Nip',
     reach: 62,
+    salt: true,
     shell: 0.45,
     moves: crab,
   },
@@ -567,6 +651,32 @@ export const FOES: Record<FoeKind, FoeRow> = {
     reach: 84,
     moves: wight,
   },
+  deckhand: {
+    name: 'Deckhand',
+    sprite: 'deckhand',
+    half: 26,
+    hp: 148,
+    speed: 180,
+    notice: 370,
+    swing: 5,
+    swingMs: 1800,
+    jab: 'Cut',
+    reach: 78,
+    moves: deckhand,
+  },
+  monkey: {
+    name: 'Powder Monkey',
+    sprite: 'monkey',
+    half: 22,
+    hp: 92,
+    speed: 200,
+    notice: 400,
+    swing: 3,
+    swingMs: 1700,
+    jab: 'Shove',
+    reach: 60,
+    moves: monkey,
+  },
   'big-rat': {
     name: 'His Majesty',
     sprite: 'big-rat',
@@ -667,6 +777,22 @@ export const FOES: Record<FoeKind, FoeRow> = {
     big: true,
     boss: true,
     moves: hollis,
+  },
+  brinebeard: {
+    name: 'Captain Brinebeard',
+    sprite: 'brinebeard',
+    half: 40,
+    hp: 2500,
+    speed: 165,
+    notice: 400,
+    swing: 7,
+    swingMs: 1900,
+    jab: 'Backhand',
+    reach: 106,
+    big: true,
+    boss: true,
+    salt: true,
+    moves: brinebeard,
   },
   king: {
     name: 'Orlath the Barrow King',

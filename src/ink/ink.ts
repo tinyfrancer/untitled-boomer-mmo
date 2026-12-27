@@ -155,6 +155,42 @@ function stripe(ctx: Ctx, s: number): CanvasPattern {
   return stripes.of;
 }
 
+let waves: { at: number; step: number; of: CanvasPattern } | null = null;
+/** The red of a tide on its way: waves of it, that run together as it gets here. */
+export function ripples(ctx: Ctx, cam: Camera, share: number): void {
+  const n = Math.max(12, Math.round(cam.scale * 0.42));
+  const step = Math.round(share * 14);
+  if (waves?.at !== cam.scale || waves.step !== step) {
+    const c = document.createElement('canvas');
+    c.width = n * 2;
+    c.height = n;
+    const t = c.getContext('2d')!;
+    t.fillStyle = 'rgb(196 22 44 / 0.32)';
+    t.fillRect(0, 0, n * 2, n);
+    t.strokeStyle = '#e3202b';
+    t.lineWidth = n * (0.14 + 0.92 * (step / 14) ** 1.7);
+    t.beginPath();
+    for (const down of [-0.5, 0.5, 1.5]) {
+      t.moveTo(-n, n * down);
+      for (let x = -n; x <= n * 3; x += n / 6)
+        t.lineTo(x, n * (down + 0.17 * Math.sin((x / n) * Math.PI)));
+    }
+    t.stroke();
+    waves = { at: cam.scale, step, of: ctx.createPattern(c, 'repeat')! };
+  }
+  waves.of.setTransform?.(new DOMMatrix().translate(cam.px(0), cam.py(0)));
+  ctx.fillStyle = waves.of;
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+}
+
+/** The whole of a shape, traced: for whoever wants to fill it, or cut it out. */
+export const whole = (
+  ctx: Ctx,
+  shape: Shape,
+  m: (x: number, y: number) => [number, number],
+  u: number,
+): void => trace(ctx, edge(shape, 1, m, u));
+
 /** Red laid on the stones with the stones' own lines back on top, filling as it comes. */
 export function danger(
   ctx: Ctx,
@@ -165,9 +201,9 @@ export function danger(
   u: number,
   lines: (() => void) | null,
 ): void {
-  const whole = edge(shape, 1, m, u);
+  const all = edge(shape, 1, m, u);
   ctx.save();
-  trace(ctx, whole);
+  trace(ctx, all);
   ctx.clip('evenodd');
   const pattern = stripe(ctx, cam.scale);
   pattern.setTransform?.(new DOMMatrix().translate(cam.px(0), cam.py(0)));
@@ -179,13 +215,13 @@ export function danger(
   ctx.fill('evenodd');
   ctx.globalAlpha = 1;
   lines?.();
-  trace(ctx, whole);
+  trace(ctx, all);
   ctx.strokeStyle = share > 0.86 ? '#ffd9a8' : '#ff6a45';
   ctx.lineWidth = cam.scale * 0.13;
   ctx.lineJoin = 'round';
   ctx.stroke();
   ctx.restore();
-  trace(ctx, whole);
+  trace(ctx, all);
   ctx.strokeStyle = INK;
   ctx.lineWidth = cam.scale * 0.022;
   ctx.stroke();

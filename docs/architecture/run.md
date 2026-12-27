@@ -5,7 +5,8 @@ numbers are answerable to.
 
 ## The shape
 
-Nine steps: three places on the road, the Cutthroat's Cellar, a rest at Greyford, three more places,
+Nine steps: three places on the road, a dungeon (the Cutthroat's Cellar or Brinebeard's Grotto,
+whichever way is taken), a rest at Greyford, three more places,
 the Sunken Barrow. Greyford is the half-way house and the natural place to put the phone down.
 Between two steps the player is shown two ways on, each with its land, what is at the end of it and
 whether somebody big is there, and walks down the one they want.
@@ -23,6 +24,8 @@ find is forfeit: pushing on hurt is always the player's decision and never the o
 | `run/foes.ts`      | Everything that fights: a row of numbers and a function that picks its next move |
 | `run/kit.ts`       | The three classes, their buttons, and the lessons that replace one               |
 | `run/gear.ts`      | What can be found: a tier, a trick, and what it does to the numbers              |
+| `run/tide.ts`      | The sea in the Grotto: out, coming, in, and over which tiles                     |
+| `run/twists.ts`    | The five things that can make a run harder, and what one pays                    |
 | `run/shapes.ts`    | The shapes a warning is drawn as and lands in, one definition for both           |
 | `run/words.ts`     | Everything anybody says                                                          |
 | `ink/view.ts`      | Draws all of it and decides none of it                                           |
@@ -50,6 +53,23 @@ find is forfeit: pushing on hurt is always the player's decision and never the o
   idea and not a head start.
 - **`sim.ts` knows nothing of drawing**, and `ink/view.ts` writes nothing to the sim. That is what let the art
   be swapped whole (decision 152).
+
+## The tide
+
+A place marked `tidal` has a sea that goes out and comes in over its sand on a clock of its own
+(`TIDE`). Stone and planks never flood. It is announced like a blow: everything it will cover is red
+for `comingMs` first. Whoever is still on the sand when it lands is knocked about once, then wades,
+slower, and is chilled now and then until they are out of it. It knocks ordinary enemies about too,
+and leaves them open. Those with `salt` in their row do not notice. Everything there is to fight can
+be got to at either water, and the bots in `player.ts` wait it out on a rock.
+
+## Twists
+
+One thing harder, asked for on the night card with the night itself (`Kept.twist`), and carried on
+the run (`Run.twist`). Each changes one number, or who comes, and never how a blow is read: the red
+is on the ground for as long as ever. Under Unlit Lamps the red shows through the dark. Every find is
+`TWIST_PAYS.tiers` better with one more to choose from. `Kept.twists` holds which each class has won
+with, and a run without one has no such field, so older saves read as they are.
 
 ## What there is to come back to
 

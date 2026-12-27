@@ -24,6 +24,8 @@ import {
 import { KIT, SLOTS, type Effect, type Skill, type SkillSlot } from './kit';
 import type { FixedFoe, Layout } from './layouts';
 import { dist, inside, type Shape } from './shapes';
+import { TIDE, Tide, type TideState } from './tide';
+import { TWISTS, type Twist, type TwistId } from './twists';
 
 /**
  * One place, and everything that happens in it. Nothing here knows it is being
@@ -31,7 +33,7 @@ import { dist, inside, type Shape } from './shapes';
  * simulation units, 64 to a tile and two to an art pixel; time is milliseconds.
  */
 
-export type ThrownLook = 'coals' | 'net' | 'spit' | 'keg' | 'grave';
+export type ThrownLook = 'coals' | 'net' | 'spit' | 'keg' | 'grave' | 'ball';
 
 /** Something about to land: where, when, and how hard. */
 export interface Danger {
@@ -162,6 +164,7 @@ export type SimEvent =
   | { kind: 'splash'; at: Point }
   | { kind: 'stage'; by: Foe }
   | { kind: 'seal'; shut: boolean }
+  | { kind: 'tide'; state: TideState }
   | { kind: 'sack'; at: Point }
   | { kind: 'burst'; at: Point; r: number; cold: boolean }
   | { kind: 'clear' }
@@ -192,6 +195,8 @@ export const TUNE = {
   slipMs: 650,
   exitHalf: { x: 96, y: 40 },
   takeReach: 74,
+  /** Which strike breaks like a wave, what that adds to it, how far it goes and what it is worth there. */
+  wave: { every: 5, adds: 0.9, r: 135, share: 1.1 },
   /** What each blow on the same one adds to the next, and how many count. */
   mounts: 0.07,
   mountsTo: 8,
@@ -237,6 +242,8 @@ export interface SimOptions {
   flask?: boolean;
   /** Whether its fall is the end of the run. */
   last?: boolean;
+  /** The one thing harder that was asked for. */
+  twist?: TwistId;
 }
 
 export class Sim {
@@ -248,6 +255,8 @@ export class Sim {
   private readonly sight: CollisionWorld;
   readonly foes: Foe[] = [];
   readonly boss: Foe | null = null;
+  /** The sea, where it comes in. */
+  readonly tide: Tide | null;
   readonly sacks: (Point & { taken: boolean })[];
   readonly night: number;
   finds: FindSpot[] = [];
@@ -275,6 +284,8 @@ export class Sim {
   private later: { at: number; by: Foe | null; run: () => void }[] = [];
   private readonly chamber: ReadonlySet<number>;
   private readonly options: SimOptions;
+  private readonly twist: Twist;
+  private chilledAt = 0;
 
   constructor(options: SimOptions) {
     this.options = options;
@@ -284,6 +295,8 @@ export class Sim {
     this.rng = options.rng;
     this.night = options.night;
     this.scaled = scale(options.depth, options.night);
+    this.twist = options.twist ? TWISTS[options.twist] : { name: '', line: '' };
+    this.tide = layout.tidal ? new Tide(layout) : null;
     this.world = {
       grid: layout.map,
       blockingTiles: new Set(BLOCKING_TILES),
@@ -299,6 +312,7 @@ export class Sim {
     this.sacks = layout.sacks.map((at) => ({ ...at, taken: false }));
     this.waiting = options.lots.filter((lot) => lot.length > 0);
     if (options.fixed) {
+      let along = 0;
       for (const spot of layout.foes) {
         const foe = this.add(
           options.fixed[spot.mark],
@@ -307,6 +321,19 @@ export class Sim {
           spot.mark === 'k' || spot.mark === 'K',
           spot.mark === 'o' || spot.mark === 'O',
         );
+        // Bad Company in a dungeon: every other one of them has somebody along.
+        if (this.twist.skulls && (spot.mark === 'k' || spot.mark === 'K') && (along += 1) % 2 === 1)
+          for (const [dx, dy] of [
+            [56, 0],
+            [-56, 0],
+            [0, 56],
+            [0, -56],
+          ] as const) {
+            const at = { x: spot.x + dx, y: spot.y + dy };
+            if (isBlocked(this.world, { ...at, halfWidth: 22, halfHeight: 20 })) continue;
+            this.add(options.fixed[spot.mark], at, this.lot);
+            break;
+          }
         if (spot.mark !== 'b') continue;
         this.boss = foe;
         foe.guarded = true;
@@ -318,6 +345,10 @@ export class Sim {
 
   get peaceful(): boolean {
     return this.options.peaceful ?? false;
+  }
+  /** Whether there is nothing to see by but the lamp. */
+  get dark(): boolean {
+    return this.twist.dark ?? false;
   }
   get moreComing(): boolean {
     return this.waiting.length > 0;
@@ -361,6 +392,7 @@ export class Sim {
       this.player.tick(ms);
       if (this.player.shieldGone) this.flare();
       this.walk(ms, move);
+      this.sea();
       this.cast(ms);
       const due = this.later.filter((job) => job.at <= this.now);
       this.later = this.later.filter((job) => job.at > this.now);
@@ -394,7 +426,8 @@ export class Sim {
           ? this.night === 5
             ? NIGHTLY.lastBoss
             : 1 + this.night * NIGHTLY.hp
-          : this.scaled.hp),
+          : this.scaled.hp) *
+        (this.twist.hp ?? 1),
       lot,
       keeper,
       spare,
@@ -495,6 +528,7 @@ export class Sim {
         p.stats.speed *
         (p.casting ? TUNE.castingWalk : 1) *
         (p.slowMs > 0 ? 0.5 : 1) *
+        (this.tide?.over(p) ? TIDE.wade : 1) *
         (size > 0.45 ? 1 : 0.55);
       const length = Math.hypot(move.x, move.y);
       vx = (move.x / length) * speed;
@@ -514,6 +548,39 @@ export class Sim {
     );
     p.x = to.x;
     p.y = to.y;
+  }
+
+  /**
+   * The sea, turning. The wave hurts whoever is still on the sand when it comes,
+   * theirs as well as you, and then the water is slow and cold to stand in.
+   */
+  private sea(): void {
+    const { tide, player: p } = this;
+    if (!tide) return;
+    const now = tide.turn(
+      this.now,
+      this.met ? (this.boss?.stage ?? 0) : 0,
+      this.scaled.haste,
+      this.cleared,
+    );
+    if (now) this.events.push({ kind: 'tide', state: now });
+    if (now === 'in') {
+      this.chilledAt = this.now;
+      if (tide.takes(p) && p.safeMs <= 0) {
+        p.caught += 1;
+        this.hurt(TIDE.wave, true, 'The Tide');
+      }
+      for (const foe of this.foes) {
+        if (foe.row.salt || foe.row.floats || !foe.reachable || !tide.takes(foe)) continue;
+        this.take(foe, Math.round(p.stats.power * TIDE.batters), true, false);
+        if (!foe.alive) continue;
+        this.stop(foe);
+        this.stagger(foe, TIDE.opensMs);
+      }
+    } else if (tide.over(p) && this.now - this.chilledAt >= TIDE.chillMs) {
+      this.chilledAt = this.now;
+      this.hurt(TIDE.chill, false, 'The Tide');
+    }
   }
 
   /** The nearest foes a blow could find, within `reach` and in sight. */
@@ -610,7 +677,11 @@ export class Sim {
     switch (effect.kind) {
       case 'heal':
         this.hero.heals -= 1;
-        this.mend(p.stats.maxHp * (p.suit === 'packed' ? p.stats.healShare : effect.share));
+        this.mend(
+          p.stats.maxHp *
+            (p.suit === 'packed' ? p.stats.healShare : effect.share) *
+            (this.twist.heals ?? 1),
+        );
         return;
       case 'haste':
         p.hasteMs = effect.ms;
@@ -744,7 +815,16 @@ export class Sim {
     p.nextSwingAt = this.now + p.stats.swingMs * (p.hasteMs > 0 ? 0.5 : 1);
     this.flight(kit.strikes, { x: foe.x, y: foe.y });
     const power = p.stats.power;
-    this.wound(foe, power, false);
+    p.strikes += 1;
+    const wave = p.arms === 'tidal' && p.strikes % TUNE.wave.every === 0;
+    this.wound(foe, power * (wave ? 1 + TUNE.wave.adds : 1), wave);
+    if (wave) {
+      const { r, share } = TUNE.wave;
+      this.events.push({ kind: 'burst', at: { x: foe.x, y: foe.y }, r, cold: true });
+      for (const other of this.foes)
+        if (other !== foe && other.reachable && dist(other, foe) < r + other.half)
+          this.wound(other, power * share, true);
+    }
     if (p.arms === 'splitting') {
       for (const other of this.foes)
         if (other !== foe && other.reachable && dist(other, foe) < 96 + other.half)
@@ -854,7 +934,7 @@ export class Sim {
     this.events.push({ kind: 'heal', at: { x: p.x, y: p.y }, amount: Math.round(healed) });
   }
 
-  private hurt(power: number, heavy: boolean, by: Foe, name: string): void {
+  private hurt(power: number, heavy: boolean, name: string): void {
     const p = this.player;
     if (this.over) return;
     if (p.safeMs > 0) return;
@@ -862,7 +942,12 @@ export class Sim {
     const amount = Math.max(
       1,
       Math.round(
-        power * TUNE.hits * this.scaled.power * (0.93 + this.rng() * 0.14) * (1 - p.stats.guard),
+        power *
+          TUNE.hits *
+          this.scaled.power *
+          (this.twist.power ?? 1) *
+          (0.93 + this.rng() * 0.14) *
+          (1 - p.stats.guard),
       ),
     );
     const absorbed = Math.min(p.shield, amount);
@@ -893,7 +978,7 @@ export class Sim {
       this.events.push({ kind: 'burst', at: { x: p.x, y: p.y }, r: 150, cold: true });
       return;
     }
-    this.killer = name || by.row.name;
+    this.killer = name;
     this.events.push({ kind: 'death', foe: null, at: { x: p.x, y: p.y } });
     this.end(false);
   }
@@ -1076,7 +1161,11 @@ export class Sim {
     foe.slowMs = Math.max(0, foe.slowMs - ms);
     foe.leftMs -= ms;
     const gap = dist(foe, p);
-    const speed = foe.row.speed * (foe.row.big ? 1 : TUNE.gait) * (foe.slowMs > 0 ? 0.55 : 1);
+    const speed =
+      foe.row.speed *
+      (foe.row.big ? 1 : TUNE.gait) *
+      (foe.slowMs > 0 ? 0.55 : 1) *
+      (!foe.row.salt && !foe.row.floats && this.tide?.over(foe) ? TIDE.wade : 1);
     switch (foe.state) {
       case 'rest':
         if (foe !== this.boss && gap < foe.row.notice && this.sees(foe, p)) this.wake(foe);
@@ -1391,6 +1480,28 @@ export class Sim {
     });
   }
 
+  /** A swing let out, and let out again: each ring is wider than the last, so one step back is not enough. */
+  swell(
+    foe: Foe,
+    name: string,
+    move: { r: readonly number[]; ms: number; power: number; open: number },
+  ): void {
+    const [r, ...wider] = move.r;
+    foe.state = 'windup';
+    this.shout(foe, name);
+    this.threaten(foe, name, { kind: 'ring', x: foe.x, y: foe.y, r: r! }, move.ms, move.power, {
+      then: (struck) => {
+        this.events.push({
+          kind: 'swing',
+          by: foe,
+          toward: { x: this.player.x, y: this.player.y },
+        });
+        if (wider.length > 0) this.swell(foe, name, { ...move, r: wider });
+        else this.spent(foe, move.open, struck);
+      },
+    });
+  }
+
   /** Out, and then everywhere but beside it. */
   hollow(
     foe: Foe,
@@ -1561,23 +1672,32 @@ export class Sim {
       spread: number;
       look: ThrownLook;
       slows?: number;
+      /** In a line through where you were, this far apart, and not after you. */
+      row?: number;
     },
   ): void {
     this.shout(foe, name);
     this.events.push({ kind: 'swing', by: foe, toward: { x: this.player.x, y: this.player.y } });
     if (!foe.row.big) foe.state = 'windup';
     const turnBy = this.rng() * Math.PI * 2;
+    const was = { x: this.player.x, y: this.player.y };
     for (let i = 0; i < move.count; i += 1) {
       const drop = (): void => {
         const p = this.player;
         const a = turnBy + (i / move.count) * Math.PI * 2;
         const off = move.spread && i > 0 ? move.spread : 0;
-        const at = { x: p.x + Math.cos(a) * off, y: p.y + Math.sin(a) * off };
+        const along = move.row ? (i - (move.count - 1) / 2) * move.row : 0;
+        const at = move.row
+          ? { x: was.x + Math.cos(turnBy) * along, y: was.y + Math.sin(turnBy) * along }
+          : { x: p.x + Math.cos(a) * off, y: p.y + Math.sin(a) * off };
+        // Shot comes in over everybody's heads, from somewhere behind him.
+        const from =
+          move.look === 'ball' ? { x: at.x + 60, y: at.y - 620 } : { x: foe.x, y: foe.y };
         this.threaten(foe, name, { kind: 'ring', ...at, r: move.r }, move.ms, move.power, {
           placed: true,
           keg: move.look === 'keg',
           slows: move.slows,
-          thrown: { from: { x: foe.x, y: foe.y }, look: move.look },
+          thrown: { from, look: move.look },
           // Whoever threw it stands and watches it come down, unless they are somebody.
           then: (struck) => {
             if (i === move.count - 1 && foe.state === 'windup') this.spent(foe, 450, struck);
@@ -1687,7 +1807,7 @@ export class Sim {
       this.events.push({ kind: 'land', shape, struck, keg: danger.keg ?? false });
       if (struck) {
         const safe = p.safeMs > 0;
-        this.hurt(danger.power, !danger.light, danger.by, danger.name);
+        this.hurt(danger.power, !danger.light, danger.name || danger.by.row.name);
         if (!safe) {
           p.caught += 1;
           if (danger.slows) p.slowMs = Math.max(p.slowMs, danger.slows);
@@ -1764,6 +1884,8 @@ export class Sim {
       };
     p.safeMs = 900;
     this.events.push({ kind: 'stage', by: foe });
+    // He sends for it, and it comes.
+    this.tide?.hurry(this.now + 1700);
     if (foe.kind === 'hollis' && foe.stage === 2)
       this.later.push({
         at: this.now + 900,
@@ -1800,6 +1922,8 @@ export class Player {
   slowMs = 0;
   stillMs = 0;
   nextSwingAt = 0;
+  /** How many times the weapon has swung here. */
+  strikes = 0;
   /** The next blow lands double. */
   primed = false;
   dealt = 0;

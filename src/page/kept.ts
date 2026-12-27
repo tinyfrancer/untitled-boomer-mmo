@@ -3,6 +3,7 @@ import { NIGHTS } from '../run/climb';
 import { ARMS, everyFind, wearing, type Find, type ThingId } from '../run/gear';
 import { CLASS_IDS } from '../run/kit';
 import type { RegionId, Run } from '../run/road';
+import type { TwistId } from '../run/twists';
 import type { SecretId } from '../run/words';
 import type { ClassId } from '../types/ids';
 
@@ -33,6 +34,9 @@ export interface Kept {
   /** How many nights each class has won, in order, and which one it goes out on next. */
   nights: Record<ClassId, number>;
   pick: Record<ClassId, number>;
+  /** The one thing harder each goes out with next, if any, and which each has come back from. */
+  twist: Record<ClassId, TwistId | null>;
+  twists: Record<ClassId, TwistId[]>;
   /** Everything ever worn: in how many runs, and in how many that were won. */
   book: Partial<Record<ThingId, Entry>>;
   /** Written in the book since it was last looked at. */
@@ -55,6 +59,8 @@ export const fresh = (): Kept => ({
   last: 'none',
   nights: { warrior: 0, wizard: 0, ranger: 0 },
   pick: { warrior: 0, wizard: 0, ranger: 0 },
+  twist: { warrior: null, wizard: null, ranger: null },
+  twists: { warrior: [], wizard: [], ranger: [] },
   book: {},
   unread: [],
   wall: [],

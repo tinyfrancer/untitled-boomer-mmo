@@ -26,7 +26,9 @@ export type CueId =
   | 'seal'
   | 'temper'
   | 'step'
-  | 'horn';
+  | 'horn'
+  | 'swell'
+  | 'wave';
 
 export type VoiceWave = 'sine' | 'square' | 'sawtooth' | 'triangle' | 'noise';
 
@@ -192,6 +194,22 @@ export const CUES: Record<CueId, Cue> = {
       { wave: 'noise', from: 480, to: 240, ms: 90, gain: 0.1, filter: 'lowpass', delayMs: 210 },
     ],
     spacingMs: 200,
+  },
+  // The sea drawing itself up, a good way off; and then the sea.
+  swell: {
+    spacingMs: 1500,
+    voices: [
+      { wave: 'noise', from: 240, to: 900, ms: 2400, gain: 0.16, filter: 'lowpass' },
+      { wave: 'triangle', from: 196, to: 196, ms: 420, gain: 0.12 },
+      { wave: 'triangle', from: 147, to: 147, ms: 620, gain: 0.12, delayMs: 380 },
+    ],
+  },
+  wave: {
+    spacingMs: 1000,
+    voices: [
+      { wave: 'noise', from: 1400, to: 260, ms: 1100, gain: 0.42, filter: 'lowpass' },
+      { wave: 'sine', from: 90, to: 40, ms: 420, gain: 0.3 },
+    ],
   },
   // More of them, coming.
   horn: {

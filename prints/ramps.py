@@ -58,9 +58,13 @@ N={
 'gemyellow':(('8a6420','f0c03c','fff2b0'),('9c5f14','ffc02e','fff4b0')),
 'gempurple':(('41207c','9150dc','e3b8ff'),('602a80','b45fc8','ffc4ee')),
 'blood':(('4a0f22','a3203a','e0545a'),('6a1218','c22a2a','f56a4a')),
+'plum':(('351a46','6d3a78','ab74ad'),('5a2140','9c456a','e08a94')),
+'fair':(('7a5068','c08c86','f0ccb6'),('a65243','e39a68','ffdcae')),
+'golden':(('6b4450','ae7864','e0b488'),('954a30','d88a4c','ffcb88')),
+'brownskin':(('4a2c40','875a50','c08f78'),('70331f','b86e40','f0ac68')),
 'string':(('8f97a8','d6dadb','fbfbf0'),('c4a080','f4dcb4','fffbe4')),
 }
 GLOWS={'fire':('e8431f','ff9a2e','fff0a8'),'cold':('3fd0e0','a8f5f0','ffffff'),'glass':('ffab3d','ffe08a','fffbe0'),'green':('1f9a5c','74e07a','f2ffc0'),'wick':('f08a26','ffd05a','fffbe0'),'wickcold':('2f7fe0','8fdcff','ffffff'),'grave':('2f9a80','9af0c0','f6ffe6'),'coal':('c8301c','ff8a2a','ffe89a')}
 LINEONLY=set()
 # drawn with graver's strokes in the half light: cloth, hide and rock, not metal or skin
-HATCH={'red','crimson','leather','brown','studded','violet','fenweave','fenhide','forest','oil','linen','ochre','grave','blue','rat','king-rat','toad','weed','char','wood','trous','fenhide'}
+HATCH={'plum','red','crimson','leather','brown','studded','violet','fenweave','fenhide','forest','oil','linen','ochre','grave','blue','rat','king-rat','toad','weed','char','wood','trous','fenhide'}

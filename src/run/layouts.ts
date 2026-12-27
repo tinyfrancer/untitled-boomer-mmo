@@ -19,7 +19,7 @@ import type { SecretId } from './words';
 /**
  * Every place, drawn as text: a character a tile, with what stands on it in
  * letters every place shares. A road place is a screen or so, walked bottom to
- * top, so it plays with a phone upright; the two dungeons are bigger.
+ * top, so it plays with a phone upright; the three dungeons are bigger.
  */
 const GROUND: Readonly<Record<string, number>> = {
   '.': GRASS_TILE,
@@ -45,6 +45,8 @@ const PROPS: Readonly<Record<string, { sprite: string; half?: [number, number]; 
     h: { sprite: 'herb' },
     C: { sprite: 'crates', half: [22, 14] },
     D: { sprite: 'chest', half: [16, 10] },
+    R: { sprite: 'barrels', half: [24, 14] },
+    N: { sprite: 'cannon', half: [34, 14] },
     c: { sprite: 'campfire', half: [18, 10] },
     i: { sprite: 'hearth', half: [26, 10] },
     l: { sprite: 'kept-lantern', half: [10, 8] },
@@ -94,6 +96,8 @@ export interface Layout {
   sacks: Point[];
   people: Stander[];
   secret: (Point & { id: SecretId }) | null;
+  /** Whether the sea comes in here. Its sand is what goes under, and nothing else does. */
+  tidal: boolean;
 }
 
 export interface PlaceArt {
@@ -104,6 +108,7 @@ export interface PlaceArt {
   secret?: SecretId;
   /** Who the digits are. */
   people?: readonly PersonId[];
+  tidal?: boolean;
 }
 
 export function layOut(art: PlaceArt): Layout {
@@ -126,6 +131,7 @@ export function layOut(art: PlaceArt): Layout {
     sacks: [],
     people: [],
     secret: null,
+    tidal: art.tidal ?? false,
   };
   rows.forEach((row, r) => {
     if (row.length !== cols) throw new Error(`row ${r} is ${row.length} wide, not ${cols}: ${row}`);
@@ -721,6 +727,51 @@ export const PLACES = {
     ###################%_____________?
     ###################%____x_____%%%#
     ###################%%%%%%%%%%%%###
+  `,
+  },
+  // --- Brinebeard's Grotto ---------------------------------------------------
+  // Two heights: the sand goes under when the tide comes in, and the rock and
+  // the planks never do. Every room has some of each, with sand between.
+  grotto: {
+    setting: 'underground',
+    ground: '_',
+    secret: 'figurehead',
+    tidal: true,
+    text: `
+    ####################################
+    ###########___N___N__N___###########
+    ##########___::::::::::A__##########
+    ##########__::::::::::::__##########
+    ##########:::::::__:::::::##########
+    ##########::::::_b__::::::##########
+    ##########::::::____::::::##########
+    ##########:::::::__:::::::##########
+    ##########___:::::::::::__##########
+    ##########__:::::::::::___##########
+    ###########:::::____:::::###########
+    ################GGGG################
+    ################____################
+    #####_C__:::::::____::::::____######
+    #####___:::::::::::::::::::___######
+    #####::::___::R:::::~~~~~~::::######
+    ######::::__::--------k---:::#######
+    ######:k::::::------------::::######
+    #####:::::::::::::K:~~~~~~::::::?:##
+    #####___::::::::::::::::::__R_::::##
+    #####____:::::::___::::::::___#:::##
+    ################___############:O:##
+    ################___############___##
+    ########___::::_____:::::::####_o_##
+    ##xD_C##__:::::::::::::::::####___##
+    ##__o_##::::K::::~~::__:::::###:::##
+    ##____##:::___:::~~::___::::###:::##
+    ##__:::::::____:::::::__:::::::___##
+    ##__::::::::___:::::::k::::::::__x##
+    ##_O__##::::::::____::::::::########
+    ##R___##~~:::::______::::~~~########
+    ########~~:::::__@___::::~~~########
+    ####################################
+    ####################################
   `,
   },
   // --- The Sunken Barrow -----------------------------------------------------

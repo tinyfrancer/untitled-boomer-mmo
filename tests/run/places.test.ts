@@ -62,10 +62,11 @@ describe.each(ids)('%s', (id) => {
     expect(reaches(layout.find)).toBe(true);
   });
 
-  it('has room to lay three things out where each can be walked up to', () => {
+  // Three behind a skull, and one more again when a twist was asked for.
+  it.each([3, 4])('has room to lay %i things out where each can be walked up to', (many) => {
     if (!ROAD.has(id)) return;
     const hero = newHero('warrior');
-    const finds = pickFinds(hero, 'arms', 3, 3, seeded(1));
+    const finds = pickFinds(hero, 'arms', many, 3, seeded(1));
     const sim = new Sim({
       layout: layOut(PLACES[id]),
       hero,
@@ -76,7 +77,7 @@ describe.each(ids)('%s', (id) => {
       finds,
       peaceful: true,
     });
-    expect(sim.finds).toHaveLength(3);
+    expect(sim.finds).toHaveLength(many);
     for (const spot of sim.finds) {
       expect(reaches(spot), `${spot.x},${spot.y}`).toBe(true);
       expect(isBlocked(sim.world, { ...spot, halfWidth: 20, halfHeight: 18 })).toBe(false);

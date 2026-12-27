@@ -1,5 +1,9 @@
 #pragma once
+#ifdef SHIP
+#include "fig2.h"
+#else
 #include "fig.h"
+#endif
 // ---- the hero's poses
 struct HP{Pose q;V sd,sn,shn;F wind,trail,ph;F roll=0,lift=0;};
 static HP stance(){HP h;Pose&q=h.q;q=stand();q.pel={0,.80,0};q.hipL={.11,.78,0};q.hipR={-.11,.78,0};q.chest={0,1.14,.05};q.shL={.24,1.32,.10};q.shR={-.25,1.30,-.03};q.neck={0,1.38,.05};q.head={.01,1.56,.09};q.footL={.22,.05,.26};q.footR={-.24,.05,-.24};q.haL={.34,1.12,.40};q.haR={-.52,1.0,.16};h.sd={-.18,.42,.88};h.sn={1,.2,.1};h.shn={.35,.12,1};h.wind=-.12f;h.trail=.05f;h.ph=0;return h;}

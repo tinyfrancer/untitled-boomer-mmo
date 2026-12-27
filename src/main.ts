@@ -5,7 +5,17 @@ import { Stick } from './page/input';
 import { ALL, bookCard, found, nightCard, racks } from './page/book';
 import { load, save, wear, win } from './page/kept';
 import { InkView, sheetsFor, sheetsOf, standsOf, type Scene, type Waiting } from './ink/view';
-import { NIGHTS, arrive, epitaph, findsAt, goOn, leavings, setOut, type Plaque } from './run/climb';
+import {
+  DUNGEONS,
+  NIGHTS,
+  arrive,
+  epitaph,
+  findsAt,
+  goOn,
+  leavings,
+  setOut,
+  type Plaque,
+} from './run/climb';
 import {
   NIGHT_GEAR,
   everyFind,
@@ -31,6 +41,7 @@ import {
 import type { FoeKind } from './run/foes';
 import { Sim, type Foe, type SimEvent } from './run/sim';
 import { dist } from './run/shapes';
+import { TWISTS, TWIST_IDS } from './run/twists';
 import {
   KNEW,
   NAMES,
@@ -86,14 +97,11 @@ const say = (who: string, line: string, as: Voice, inMs = 0): void => {
 const wick = (line: string, inMs = 0): void => say(NAMES.wick, line, 'wick', inMs);
 
 /** Who is up a way on, for fetching what they are drawn from before anybody goes. */
-const kindsAt = (stop: Stop, on: Run): FoeKind[] =>
-  stop.step === CELLAR_STEP
-    ? ['rag', 'rat', 'hollis']
-    : stop.step === STEPS - 1
-      ? ['wight', 'wisp', 'king']
-      : stop.step === REST_STEP
-        ? []
-        : comers(stop, on.night).flat();
+const kindsAt = (stop: Stop, on: Run): FoeKind[] => {
+  const marks = DUNGEONS[stop.region];
+  if (marks) return [...new Set(Object.values(marks))];
+  return stop.step === REST_STEP ? [] : comers(stop, on.night, on.twist).flat();
+};
 
 /** How dark it is by the time you get there. */
 function darkness(stop: Stop): number {
@@ -288,7 +296,17 @@ function wall(): void {
     node.append(
       el('b', '', KIT[one.classId].name),
       el('span', '', one.won ? `Came back, ${time(one.ms)}` : one.where),
-      el('em', '', one.won ? (one.night ? `Night ${one.night + 1}` : one.arms) : one.by),
+      el(
+        'em',
+        '',
+        one.won
+          ? one.twist
+            ? TWISTS[one.twist].name
+            : one.night
+              ? `Night ${one.night + 1}`
+              : one.arms
+          : one.by,
+      ),
     );
     return node;
   };
@@ -331,7 +349,14 @@ function out(id: ClassId): void {
   delete kept.left[id];
   kept.runs += 1;
   const won = kept.nights[id];
-  run = setOut(id, (Math.random() * 2 ** 32) >>> 0, Math.min(kept.pick[id], won), left, won);
+  run = setOut(
+    id,
+    (Math.random() * 2 ** 32) >>> 0,
+    Math.min(kept.pick[id], won),
+    left,
+    won,
+    kept.twist[id],
+  );
   for (const thing of wearing(run.hero)) wear(kept, run, thing.id);
   go();
 }
@@ -358,7 +383,9 @@ function go(resumed = false): void {
       : step === STEPS - 1
         ? 'The last of it'
         : step === CELLAR_STEP
-          ? 'Whoever runs the road is down here'
+          ? region === 'grotto'
+            ? 'Keep to the rock when the tide comes in'
+            : 'Whoever runs the road is down here'
           : '',
     step === CELLAR_STEP || step === REST_STEP || step === STEPS - 1 ? 1100 : 620,
     (told) =>
@@ -587,6 +614,10 @@ function lesson(now: Sim): string {
   }
   if (mode === 'door') return known('door') ? '' : 'The door is at the bottom.';
   learn('door');
+  if (now.tide && !known('tide')) {
+    if (now.tide.state === 'out' && now.now > 30_000) learn('tide');
+    if (now.tide.state === 'coming') return 'The tide is coming. Get up on the rock.';
+  }
   if (now.dangers.length > 0 && !known('step')) return 'Get off the red before it fills.';
   if (now.player.dodged > 0) learn('step');
   if (now.foes.some((foe) => foe.awake)) {
@@ -665,6 +696,10 @@ function hear(events: readonly SimEvent[], now: Sim): void {
         play('temper');
         holdMs = 140;
         taunt(event.by);
+        break;
+      case 'tide':
+        if (event.state === 'coming') play('swell');
+        if (event.state === 'in') play('wave');
         break;
       case 'seal':
         play('seal');
@@ -765,6 +800,11 @@ function ended(over: Sim, was: Run): void {
   if (stone.won) {
     kept.wins += 1;
     for (const { id } of wearing(was.hero)) kept.book[id]!.won += 1;
+    if (was.twist && !kept.twists[classId].includes(was.twist)) {
+      kept.twists[classId].push(was.twist);
+      told = `${TWISTS[was.twist].name} is won. ${kept.twists[classId].length} of ${TWIST_IDS.length} twists for a ${KIT[classId].name.toLowerCase()}.`;
+    }
+    const twisted = told;
     if (win(kept, classId, was.night)) {
       // What the night was for goes on the peg first, so it can be tried at once.
       const prize = NIGHT_GEAR[classId][was.night]!;
@@ -774,7 +814,7 @@ function ended(over: Sim, was: Run): void {
         next < NIGHTS.length
           ? `Night ${next + 1}: ${lower(NIGHTS[next]!)}.`
           : `That's every night a ${KIT[classId].name.toLowerCase()} has.`
-      }`;
+      }${twisted ? ` ${twisted}` : ''}`;
     }
   }
   let chosen = 0;

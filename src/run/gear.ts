@@ -29,6 +29,7 @@ export const ARMS_TRICKS = {
   bursting: 'Whoever you put down bursts, and hurts whoever is near.',
   mounting: 'Every blow on the same one lands harder than the last.',
   sudden: 'Your first blow on anybody lands three times as hard.',
+  tidal: 'Every fifth strike breaks like a wave, over everyone around them.',
 } as const;
 export type ArmsTrick = keyof typeof ARMS_TRICKS;
 
@@ -52,7 +53,7 @@ export interface Arms {
   name: string;
   trick: ArmsTrick;
   /** Only off the one who carried it. */
-  from?: 'hollis' | 'orlath';
+  from?: 'hollis' | 'brinebeard';
 }
 
 export interface Suit {
@@ -102,6 +103,12 @@ export const ARMS = {
     name: "Cutthroat's Blade",
     trick: 'bleeding',
     from: 'hollis',
+  },
+  'boarding-axe': {
+    classId: 'warrior',
+    name: 'Boarding Axe',
+    trick: 'tidal',
+    from: 'brinebeard',
   },
   'barrow-blade': {
     classId: 'warrior',
@@ -160,6 +167,12 @@ export const ARMS = {
     trick: 'keen',
     from: 'hollis',
   },
+  'coral-staff': {
+    classId: 'wizard',
+    name: 'Coral Staff',
+    trick: 'tidal',
+    from: 'brinebeard',
+  },
   'barrow-staff': {
     classId: 'wizard',
     name: 'Barrow Staff',
@@ -217,6 +230,12 @@ export const ARMS = {
     name: "Poacher's Bow",
     trick: 'patient',
     from: 'hollis',
+  },
+  'whalebone-bow': {
+    classId: 'ranger',
+    name: 'Whalebone Bow',
+    trick: 'tidal',
+    from: 'brinebeard',
   },
   'barrow-longbow': {
     classId: 'ranger',
@@ -621,7 +640,7 @@ export function pickFinds(
   tier: number,
   rng: () => number,
   open: readonly ThingId[] = [],
-  from?: 'hollis',
+  from?: Arms['from'],
 ): Find[] {
   if (kind === 'mend') return [{ kind, tier }];
   const shut = (id: ThingId): boolean => HELD_BACK.has(id) && !open.includes(id);
