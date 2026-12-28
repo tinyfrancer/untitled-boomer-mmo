@@ -1070,10 +1070,21 @@ body:has(.spoken.up) .hint {
     margin-left: 8px;
   }
   .carried {
-    display: inline-flex;
-    width: calc(50% - 8px);
-    margin: 0 8px 6px 0;
-    vertical-align: top;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .carried .art {
+    zoom: 0.72;
+  }
+  .carried div {
+    display: block;
+    line-height: 1.12;
+  }
+  .carried b {
+    margin-right: 6px;
+  }
+  .carried span:not(.art) {
+    font-size: 15px;
   }
   /* In twos from the bottom, so with an odd number it is the first that is wide. */
   .go:not(.go + .go):nth-last-child(odd) {
