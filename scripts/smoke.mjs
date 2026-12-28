@@ -225,12 +225,12 @@ check(
 
 // --- Put down on a phone that opens and turns -------------------------------------
 /** A folding phone in the hand: shut, open, open on its side, shut on its side. */
-const SIZES = [
+const SIZES = /** @type {const} */ ([
   [382, 580],
   [669, 867],
   [951, 585],
   [594, 368],
-];
+]);
 /** How much of a card has to be scrolled to. */
 const over = () =>
   page.evaluate(() => {
