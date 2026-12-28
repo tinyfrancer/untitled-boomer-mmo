@@ -26,6 +26,7 @@ find is forfeit: pushing on hurt is always the player's decision and never the o
 | `run/gear.ts`      | What can be found: a tier, a trick, and what it does to the numbers              |
 | `run/tide.ts`      | The sea in the Grotto: out, coming, in, and over which tiles                     |
 | `run/twists.ts`    | The five things that can make a run harder, and what one pays                    |
+| `run/daily.ts`     | The day's road: a date, its seed, and setting out on it                          |
 | `run/shapes.ts`    | The shapes a warning is drawn as and lands in, one definition for both           |
 | `run/words.ts`     | Everything anybody says                                                          |
 | `ink/view.ts`      | Draws all of it and decides none of it                                           |
@@ -82,6 +83,19 @@ with, and a run without one has no such field, so older saves read as they are.
 - **The book** (`page/book.ts`) holds everything there is to find, dark until it has been worn, with
   how many runs it has been in and how many of those were won. The weapons in it hang over the bar.
 - A run carries what was open when it set out (`Run.open`), so winning or loading changes no dice.
+
+## The day's road
+
+One seed a date (`seedFor`), so the places, crowds and signposts are the same all day for whichever
+of the three goes. It is always the first night, with no twist and nothing off the peg, and it is out
+there whatever anybody has won. A day is the date where the player is.
+
+**Going out of the door is the go at it** (`setOff`), and how far it has got is written down on the way
+into each place (`reached`), so closing the page neither loses it nor gives another. A run put down
+half way is picked up as any is, on another day if need be, and counts for its own. It writes in the
+book and wins the first night like any run. What was on the peg stays unless something is put over it.
+`Kept.daily` holds the count and the last sixty; the card shows a week. A day missed costs nothing
+and is never mentioned.
 
 ## Dice
 

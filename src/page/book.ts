@@ -8,16 +8,18 @@ import {
   type Thing,
 } from '../run/gear';
 import { NIGHTS } from '../run/climb';
+import { dateOf, daysTo, startOf } from '../run/daily';
 import { CLASS_IDS, KIT } from '../run/kit';
+import { REGIONS, STEPS } from '../run/road';
 import type { ClassId } from '../types/ids';
 import { TWIST_MARKS, svg } from '../ink/icons';
 import { TWISTS, TWIST_IDS, TWIST_LINE, type TwistId } from '../run/twists';
 import { el, findIcon, type Card } from './hud';
-import type { Kept } from './kept';
+import { walked, type Kept } from './kept';
 
 /**
- * The two pages somebody comes back for: everything there is to find and what
- * they have done with each of it, and the six nights a class has to win.
+ * The pages somebody comes back for: everything there is to find and what they
+ * have done with each of it, the six nights a class has to win, and today's road.
  */
 export const found = (kept: Kept, classId?: ClassId): number =>
   (classId ? everyFind(classId) : CLASS_IDS.flatMap(everyFind)).filter(({ id }) => kept.book[id])
@@ -217,6 +219,68 @@ export function nightCard(
     choices: [
       { label: 'Go out', do: on.go },
       { label: 'Back', quiet: true, do: on.back },
+    ],
+  };
+}
+
+const WANTED = { arms: 'a weapon', suit: 'a suit', lesson: 'a lesson', mend: 'a rest' } as const;
+
+/** Today's road: what is known of it, who goes, and how the last week of them went. */
+export function dayCard(
+  kept: Kept,
+  day: number,
+  classId: ClassId,
+  on: { turn: (to: ClassId) => void; go: () => void; back: () => void },
+): Card {
+  const had = walked(kept, day);
+  const { region, find } = startOf(day);
+  const say = (options: Intl.DateTimeFormatOptions, of = day): string =>
+    dateOf(of).toLocaleDateString('en-US', options);
+  const week = el('div', 'week');
+  for (const one of daysTo(day, 7)) {
+    const went = walked(kept, one);
+    const cell = el(
+      'div',
+      `cell${went?.won ? ' won' : went ? '' : ' dark'}${one === day ? ' on' : ''}`,
+    );
+    cell.append(
+      el('b', '', say({ weekday: 'narrow' }, one)),
+      el('span', '', went ? (went.won ? 'Won' : `${went.step}/${STEPS}`) : ''),
+    );
+    cell.setAttribute(
+      'aria-label',
+      `${say({ weekday: 'long' }, one)}: ${
+        went ? (went.won ? 'came back' : `got through ${went.step} of ${STEPS}`) : 'not walked'
+      }`,
+    );
+    week.append(cell);
+  }
+  const tabs = el('div', 'tabs');
+  for (const id of CLASS_IDS) {
+    const tab = button(`tab${id === classId ? ' on' : ''}`, () => on.turn(id));
+    tab.append(el('b', '', KIT[id].name));
+    tabs.append(tab);
+  }
+  const told = had
+    ? had.won
+      ? `The ${KIT[had.classId].name.toLowerCase()} came back. There's a new road tomorrow.`
+      : `The ${KIT[had.classId].name.toLowerCase()} got through ${had.step} of ${STEPS}. There's a new road tomorrow.`
+    : `One road, all day, and one try at it. It starts at ${REGIONS[region].name.replace(/^The /, 'the ')}, with ${WANTED[find ?? 'mend']} to be had.`;
+  return {
+    title: "Today's road",
+    kind: 'day',
+    body: [
+      el('p', '', say({ weekday: 'long', month: 'long', day: 'numeric' })),
+      el('p', 'plain', told),
+      ...(had ? [] : [tabs]),
+      week,
+      ...(kept.daily.walked > 0
+        ? [el('p', 'plain', `${kept.daily.walked} walked, and back from ${kept.daily.won}.`)]
+        : []),
+    ],
+    choices: [
+      ...(had ? [] : [{ label: 'Go out', do: on.go }]),
+      { label: 'Back', quiet: !had, do: on.back },
     ],
   };
 }

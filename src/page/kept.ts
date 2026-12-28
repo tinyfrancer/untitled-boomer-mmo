@@ -24,6 +24,17 @@ export interface Entry {
   won: number;
 }
 
+/** How one day's road went. */
+export interface Walked {
+  day: number;
+  classId: ClassId;
+  step: number;
+  won: boolean;
+}
+
+/** How many of those are kept. Only the last week is ever shown. */
+const DAYS = 60;
+
 export interface Kept {
   v: 1;
   muted: boolean;
@@ -44,6 +55,8 @@ export interface Kept {
   wall: Plaque[];
   left: Partial<Record<ClassId, Find>>;
   run: Run | null;
+  /** The days' roads: how many were walked and won, and the last of them. */
+  daily: { walked: number; won: number; days: Walked[] };
   visits: Partial<Record<RegionId, number>>;
   secrets: SecretId[];
   learned: string[];
@@ -66,6 +79,7 @@ export const fresh = (): Kept => ({
   wall: [],
   left: {},
   run: null,
+  daily: { walked: 0, won: 0, days: [] },
   visits: {},
   secrets: [],
   learned: [],
@@ -187,6 +201,28 @@ export function win(kept: Kept, classId: ClassId, night: number): boolean {
   if (kept.nights[classId] === before) return false;
   kept.pick[classId] = Math.min(NIGHTS.length - 1, kept.nights[classId]);
   return true;
+}
+
+/** Today's go at it, if it has been had. */
+export const walked = (kept: Kept, day: number): Walked | null =>
+  kept.daily.days.find((one) => one.day === day) ?? null;
+
+/** Out of the door on a day's road, which is the go at it, however it ends. */
+export function setOff(kept: Kept, run: Run): void {
+  if (!run.day) return;
+  const { days } = kept.daily;
+  days.push({ day: run.day, classId: run.hero.classId, step: run.stop.step, won: false });
+  kept.daily.walked += 1;
+  kept.daily.days = days.slice(-DAYS);
+}
+
+/** How far it has got, written down as it goes so nothing is lost by closing the page. */
+export function reached(kept: Kept, run: Run, won: boolean): void {
+  const line = run.day ? walked(kept, run.day) : null;
+  if (!line) return;
+  line.step = run.stop.step;
+  if (won && !line.won) kept.daily.won += 1;
+  line.won ||= won;
 }
 
 export function save(kept: Kept): void {

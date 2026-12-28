@@ -5,6 +5,7 @@ import {
   NEXT,
   SECRETS,
   TAUNTS,
+  TODAY,
   WAKING,
   WICK,
   talk,
@@ -17,6 +18,7 @@ describe('what anybody says', () => {
   const lines = [
     WAKING,
     ...NEXT,
+    ...TODAY,
     ...KNEW,
     ...Object.values(WICK).flat(),
     ...Object.values(SECRETS).map(({ line }) => line),

@@ -2,8 +2,21 @@ import { SoundBoard } from './audio/SoundBoard';
 import type { CueId } from './audio/cues';
 import { Hud, el, findIcon, type Card } from './page/hud';
 import { Stick } from './page/input';
-import { ALL, bookCard, found, nightCard, racks } from './page/book';
-import { before, bring, carry, load, read, save, wear, win, type Kept } from './page/kept';
+import { ALL, bookCard, dayCard, found, nightCard, racks } from './page/book';
+import {
+  before,
+  bring,
+  carry,
+  load,
+  reached,
+  read,
+  save,
+  setOff,
+  walked,
+  wear,
+  win,
+  type Kept,
+} from './page/kept';
 import { Phone, SIZE_MB, opens } from './page/phone';
 import { InkView, sheetsFor, sheetsOf, standsOf, type Scene, type Waiting } from './ink/view';
 import {
@@ -17,6 +30,7 @@ import {
   setOut,
   type Plaque,
 } from './run/climb';
+import { dayOf, setOutOn } from './run/daily';
 import {
   NIGHT_GEAR,
   everyFind,
@@ -50,6 +64,7 @@ import {
   SECRETS,
   SECRET_IDS,
   TAUNTS,
+  TODAY,
   WAKING,
   WICK,
   talk,
@@ -76,6 +91,9 @@ let waiting: Waiting[] = [];
 let hung: Scene['racks'] = [];
 let queued: { slot: SkillSlot; until: number } | null = null;
 let paused = false;
+/** Whoever is on their feet is going out on today's road, and not one of their own. */
+let daily = false;
+let goer: ClassId | null = null;
 let busy = false;
 /** Counts every going anywhere, so a place that comes late to a page that has moved on is let drop. */
 let going = 0;
@@ -179,7 +197,7 @@ function inn(first = false): void {
   sim = null;
   run = null;
   ways = [];
-  paused = false;
+  paused = daily = false;
   layout = layOut(PLACES.inn);
   const { x, y } = layout.start;
   waiting = CLASS_IDS.map((id, i) => ({
@@ -232,7 +250,11 @@ function innFoot(): void {
   }
   const book = small(`Book ${found(kept)}/${ALL}`, () => openBook());
   book.classList.toggle('new', kept.unread.length > 0);
+  const today = small("Today's road", () => openDay());
+  today.classList.add('today');
+  today.classList.toggle('new', !walked(kept, dayOf(new Date())));
   row.append(
+    today,
     book,
     small('The wall', wall),
     small('This phone', () => void here()),
@@ -262,6 +284,27 @@ function openBook(classId?: ClassId): void {
   const here = new Set<string>(everyFind(page).map(({ id }) => id));
   kept.unread = kept.unread.filter((id) => !here.has(id));
   save(kept);
+}
+
+/** Today's road, with whoever was picked for it, or went last, ready to go. */
+function openDay(classId: ClassId = goer ?? kept.wall.at(-1)?.classId ?? 'warrior'): void {
+  goer = classId;
+  hud.show(
+    dayCard(kept, dayOf(new Date()), classId, {
+      turn: (to) => {
+        play('step');
+        openDay(to);
+      },
+      go: () => {
+        hud.shut();
+        getUp(classId, true);
+      },
+      back: () => {
+        hud.shut();
+        innFoot();
+      },
+    }),
+  );
 }
 
 /** Which night they go out on, once there is more to it than going. */
@@ -313,9 +356,11 @@ function wall(): void {
         one.won
           ? one.twist
             ? TWISTS[one.twist].name
-            : one.night
-              ? `Night ${one.night + 1}`
-              : one.arms
+            : one.daily
+              ? "The day's road"
+              : one.night
+                ? `Night ${one.night + 1}`
+                : one.arms
           : one.by,
       ),
     );
@@ -469,10 +514,13 @@ function swapping(got: Kept): void {
 }
 
 /** Somebody gets up from the fire. They can talk to whoever is in, and walk out of the door. */
-function getUp(id: ClassId): void {
+function getUp(id: ClassId, today = false): void {
   const one = waiting.find((w) => w.hero.classId === id);
   if (!one || busy) return;
   mode = 'door';
+  daily = today;
+  // The day's road is walked in what a class owns, and what is on the peg stays there.
+  if (daily) one.hero = newHero(id);
   waiting = waiting.filter((w) => w !== one);
   sim = new Sim({
     layout,
@@ -490,22 +538,36 @@ function getUp(id: ClassId): void {
   hud.footer();
   void view.want(sheetsOf(one.hero));
   play('chime');
-  wick(kept.runs === 0 ? WAKING : NEXT[(kept.runs - 1) % NEXT.length]!, 500);
+  wick(
+    daily
+      ? TODAY[kept.daily.walked % TODAY.length]!
+      : kept.runs === 0
+        ? WAKING
+        : NEXT[(kept.runs - 1) % NEXT.length]!,
+    500,
+  );
 }
 
 function out(id: ClassId): void {
-  const left = kept.left[id] ?? null;
-  delete kept.left[id];
-  kept.runs += 1;
   const won = kept.nights[id];
-  run = setOut(
-    id,
-    (Math.random() * 2 ** 32) >>> 0,
-    Math.min(kept.pick[id], won),
-    left,
-    won,
-    kept.twist[id],
-  );
+  if (daily) {
+    const day = dayOf(new Date());
+    if (walked(kept, day)) return inn();
+    run = setOutOn(day, id, won);
+    setOff(kept, run);
+  } else {
+    const left = kept.left[id] ?? null;
+    delete kept.left[id];
+    run = setOut(
+      id,
+      (Math.random() * 2 ** 32) >>> 0,
+      Math.min(kept.pick[id], won),
+      left,
+      won,
+      kept.twist[id],
+    );
+  }
+  kept.runs += 1;
   for (const thing of wearing(run.hero)) wear(kept, run, thing.id);
   go();
 }
@@ -518,6 +580,7 @@ function go(resumed = false): void {
   mode = 'road';
   waiting = [];
   kept.run = JSON.parse(JSON.stringify(going)) as Run;
+  reached(kept, going, false);
   save(kept);
   const { region, step, place } = going.stop;
   const finds = findsAt(going).flatMap((find) =>
@@ -535,7 +598,9 @@ function go(resumed = false): void {
           ? region === 'grotto'
             ? 'Keep to the rock when the tide comes in'
             : 'Whoever runs the road is down here'
-          : '',
+          : step === 0 && going.day
+            ? "Today's road, and one try at it"
+            : '',
     step === CELLAR_STEP || step === REST_STEP || step === STEPS - 1 ? 1100 : 620,
     (told) =>
       view.load(
@@ -699,6 +764,7 @@ function pause(): void {
   const card = (sure: boolean): Card => ({
     title: where,
     body: carrying(sim!.hero),
+    ...(sure && run?.day ? { note: "This is the only try at that day's road." } : {}),
     choices: [
       { label: 'Go on', do: resume },
       {
@@ -877,6 +943,7 @@ function hear(events: readonly SimEvent[], now: Sim): void {
         hud.teach('');
         // Not a moment that closing the page gets anybody out of.
         kept.run = null;
+        if (run) reached(kept, run, event.won);
         save(kept);
         if (event.won) play('level-up');
         break;
@@ -946,6 +1013,13 @@ function ended(over: Sim, was: Run): void {
   kept.run = null;
   let told = '';
   const things: Find[] = leavings(was);
+  // A day's road took nothing off the peg, so what is there stays unless something is put over it.
+  const held = kept.left[classId];
+  if (was.day && held) {
+    const same = things.findIndex((one) => findName(one) === findName(held));
+    if (same >= 0) things.splice(same, 1);
+    things.unshift(held);
+  }
   if (stone.won) {
     kept.wins += 1;
     for (const { id } of wearing(was.hero)) kept.book[id]!.won += 1;
@@ -1026,14 +1100,14 @@ function ended(over: Sim, was: Run): void {
       ],
     ],
     note:
-      told ||
+      (was.day ? `${told ? `${told} ` : ''}There's a new road tomorrow.` : told) ||
       (stone.step > furthest && before.length > 0
         ? `Further than any ${KIT[classId].name.toLowerCase()} yet.`
         : ''),
     body,
     choices: [
-      { label: 'Go again', do: () => out(classId) },
-      { label: 'Back to the inn', quiet: true, do: () => inn() },
+      ...(was.day ? [] : [{ label: 'Go again', do: () => out(classId) }]),
+      { label: 'Back to the inn', quiet: !was.day, do: () => inn() },
     ],
   });
   if (stone.won) wick(KNEW[Math.min(kept.wins - 1, KNEW.length - 1)]!);
