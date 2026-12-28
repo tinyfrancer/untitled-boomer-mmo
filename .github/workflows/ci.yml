@@ -112,7 +112,7 @@ jobs:
       - run: npm run smoke
 
       - name: Upload smoke screenshots
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: smoke-screenshots
