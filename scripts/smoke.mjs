@@ -181,7 +181,7 @@ check((await step()) === 0, 'and starts again from it');
 // --- What there is to come back to ---------------------------------------------
 await page.evaluate(() => window.boomer.inn());
 await settled();
-await page.locator('.foot .small').first().click();
+await page.locator('.foot .small', { hasText: 'Book' }).click();
 await page.locator('.tab').nth(2).click();
 await page.locator('.cell').nth(3).click();
 await page.screenshot({ path: `${OUT}/book.png` });
@@ -196,6 +196,31 @@ await pass(100);
 check(
   await page.evaluate(() => window.boomer.sim !== null && window.boomer.kept.pick.warrior === 0),
   'and goes out on the one picked',
+);
+
+// --- Today's road, which can be walked once ----------------------------------------
+await page.evaluate(() => window.boomer.inn());
+await settled();
+await page.locator('.small.today').tap();
+await page.screenshot({ path: `${OUT}/today.png` });
+await page.locator('.go', { hasText: 'Go out' }).tap();
+await page.evaluate(() => {
+  const { sim } = window.boomer;
+  const way = sim?.exits[0];
+  if (sim && way) {
+    sim.player.x = way.at.x;
+    sim.player.y = way.at.y;
+  }
+});
+await pass(900);
+await settled();
+check(await page.evaluate(() => Boolean(window.boomer.run?.day)), "today's road is set out on");
+await page.evaluate(() => window.boomer.inn());
+await settled();
+await page.locator('.small.today').tap();
+check(
+  (await page.locator('.card.up .go').count()) === 1,
+  'and there is no second go at it, only Back',
 );
 
 await browser.close();

@@ -192,6 +192,8 @@ export interface Plaque {
   arms: string;
   day: number;
   twist?: TwistId;
+  /** Whether it was a day's road, and not one of its own. */
+  daily?: true;
 }
 
 export function epitaph(run: Run, sim: Sim, day: number): Plaque {
@@ -208,6 +210,7 @@ export function epitaph(run: Run, sim: Sim, day: number): Plaque {
     arms: ARMS[run.hero.arms.id].name,
     day,
     ...(run.twist ? { twist: run.twist } : {}),
+    ...(run.day ? { daily: true } : {}),
   };
 }
 

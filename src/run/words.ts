@@ -132,6 +132,13 @@ export const NEXT = [
   'Same road. I counted the steps last time, in case it helped.',
 ] as const;
 
+/** The same, on a day's road. */
+export const TODAY = [
+  'One go at this one. Take your time. Not too much of it.',
+  "I've never been this way. That makes two of us.",
+  "Nobody gets a second look at today. I'd keep your eyes open.",
+] as const;
+
 /** On the king going down. */
 export const KNEW = [
   "He knew me. He called me Lorn, and asked if I'd come to tend him.",

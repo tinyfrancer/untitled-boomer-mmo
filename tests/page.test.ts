@@ -1,7 +1,22 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Stick } from '../src/page/input';
-import { KEY, before, bring, carry, fresh, load, read, save, wear, win } from '../src/page/kept';
+import {
+  KEY,
+  before,
+  bring,
+  carry,
+  fresh,
+  load,
+  reached,
+  read,
+  save,
+  setOff,
+  walked,
+  wear,
+  win,
+} from '../src/page/kept';
 import { LAST_NIGHT, setOut } from '../src/run/climb';
+import { setOutOn } from '../src/run/daily';
 
 describe('what is kept', () => {
   beforeEach(() => localStorage.clear());
@@ -89,6 +104,49 @@ describe('what is kept', () => {
     expect(win(kept, 'wizard', LAST_NIGHT)).toBe(true);
     expect(kept.nights.wizard).toBe(LAST_NIGHT + 1);
     expect(kept.pick.wizard).toBe(LAST_NIGHT);
+  });
+
+  it('gives one go at a day, had as soon as the door is behind you', () => {
+    const kept = fresh();
+    const run = setOutOn(20261228, 'wizard', 0);
+    expect(walked(kept, 20261228)).toBeNull();
+    setOff(kept, run);
+    save(kept);
+    expect(walked(load(), 20261228)).toEqual({
+      day: 20261228,
+      classId: 'wizard',
+      step: 0,
+      won: false,
+    });
+    expect(walked(load(), 20261229)).toBeNull();
+    run.stop = { ...run.stop, step: 8 };
+    reached(kept, run, false);
+    reached(kept, run, true);
+    // The page says so twice: as the king goes down, and when the card is up.
+    reached(kept, run, true);
+    expect(walked(kept, 20261228)).toMatchObject({ step: 8, won: true });
+    expect(kept.daily).toMatchObject({ walked: 1, won: 1 });
+  });
+
+  it('counts every day walked, and keeps the last of them', () => {
+    const kept = fresh();
+    for (let day = 20270101; day <= 20270131; day += 1)
+      for (const year of [0, 10_000, 20_000]) setOff(kept, setOutOn(day + year, 'ranger', 0));
+    expect(kept.daily.walked).toBe(93);
+    expect(kept.daily.days).toHaveLength(60);
+    expect(walked(kept, 20290131)).not.toBeNull();
+  });
+
+  it('leaves a run of your own out of the days, and an older save with none', () => {
+    const kept = fresh();
+    const run = setOut('warrior', 3, 0, null);
+    setOff(kept, run);
+    reached(kept, run, true);
+    expect(kept.daily).toEqual({ walked: 0, won: 0, days: [] });
+    const older: Partial<ReturnType<typeof fresh>> = fresh();
+    delete older.daily;
+    localStorage.setItem(KEY, JSON.stringify({ ...older, runs: 5, run }));
+    expect(load()).toEqual({ ...fresh(), runs: 5, run });
   });
 
   it("never touches the old game's saves", () => {

@@ -195,6 +195,8 @@ export interface Run {
   worn: ThingId[];
   /** The one thing harder it went out with, if it asked for one. */
   twist?: TwistId;
+  /** The date whose road it is, if it is a day's road (`daily.ts`). */
+  day?: number;
 }
 
 export function seeded(seed: number): () => number {

@@ -4067,3 +4067,20 @@ Version 2's plan (`docs/archive/v2/`) stops here with its later phases unbuilt.
 - **What is replaced is put by**, because it is one tap to lose a book of finds.
 - **A touch on a button of the inn's, or on pause, was being stopped before it was a click.** A mouse
   never showed it. The browser smoke now presses one with a finger.
+
+## 156. One set road a day, with one go at it
+
+**2026-12-28 · the user, asked whether to build it in a private copy: "Build it"**
+
+- **The date is the seed.** Nothing is asked of a server, and it works with no signal.
+- **The day sets the road and not who walks it.** **Rejected:** the day choosing the class, which
+  is a day lost to whoever only likes one of them.
+- **It is always the first night, with nothing off the peg.** One go is what makes it hard, and it has to be the same
+  road for somebody on their third run and their hundredth. **Rejected:** harder through the week, or
+  on whatever night a class has got to; a twist of the day, which decision 154 had already turned down.
+- **Both ways on are still there to choose between.** **Rejected:** one fixed path, which takes out half of what
+  a run is.
+- **The door is the go.** Up to it anybody can sit back down. **Rejected:** counting from the first
+  fight, which lets the first signpost be looked at for nothing.
+- **It pays nothing of its own, and a missed day is only an empty square.** No streak is counted.
+  **Rejected:** a prize for coming back every day, which is a chore and not a road.
