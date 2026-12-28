@@ -181,7 +181,7 @@ check((await step()) === 0, 'and starts again from it');
 // --- What there is to come back to ---------------------------------------------
 await page.evaluate(() => window.boomer.inn());
 await settled();
-await page.locator('.foot .small').first().click();
+await page.locator('.foot .small', { hasText: 'Book' }).click();
 await page.locator('.tab').nth(2).click();
 await page.locator('.cell').nth(3).click();
 await page.screenshot({ path: `${OUT}/book.png` });
