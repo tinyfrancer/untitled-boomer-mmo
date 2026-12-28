@@ -1,12 +1,13 @@
 import { SoundBoard } from './audio/SoundBoard';
 import type { CueId } from './audio/cues';
-import { Hud, el, findIcon, type Card } from './page/hud';
+import { Hud, el, findIcon, skillIcon, type Card } from './page/hud';
 import { Stick } from './page/input';
 import { ALL, bookCard, dayCard, found, nightCard, racks } from './page/book';
 import {
   before,
   bring,
   carry,
+  fresh,
   load,
   reached,
   read,
@@ -41,7 +42,7 @@ import {
   type Find,
   type Hero,
 } from './run/gear';
-import { CLASS_IDS, KIT, type LessonId, type SkillSlot } from './run/kit';
+import { CLASS_IDS, KIT, SLOTS, type LessonId, type SkillSlot } from './run/kit';
 import { PLACES, layOut, type Layout } from './run/layouts';
 import {
   CELLAR_STEP,
@@ -411,9 +412,13 @@ async function here(note = ''): Promise<void> {
       { label: 'Copy my progress', quiet: true, do: () => void copied() },
       { label: 'Bring progress here', quiet: true, do: () => bringing() },
       ...(old ? [{ label: 'Put back what was here', quiet: true, do: () => swapping(old) }] : []),
+      ...(kept.runs > 0
+        ? [{ label: 'Start over', quiet: true, half: true, do: () => startingOver() }]
+        : []),
       {
         label: 'Back',
         quiet: true,
+        half: kept.runs > 0,
         do: () => {
           phone.changed = () => undefined;
           hud.shut();
@@ -495,19 +500,37 @@ function swapping(got: Kept): void {
   hud.show({
     title: 'Use this instead?',
     lines: tally(got),
-    note: `What is here now has ${kept.runs} runs, and ${found(kept)} in the book. It is put by, in case you want it back.`,
+    note: `What is here now has ${runs(kept)}, and ${found(kept)} in the book. It is put by, in case you want it back.`,
     choices: [
-      {
-        label: 'Use it',
-        do: () => {
-          try {
-            bring(got);
-            location.reload();
-          } catch {
-            void here('This phone wouldn’t keep it. Nothing has changed.');
-          }
-        },
-      },
+      { label: 'Use it', do: () => swap(got) },
+      { label: 'Leave it as it is', quiet: true, do: () => void here() },
+    ],
+  });
+}
+
+const runs = (of: Kept): string => `${of.runs} ${of.runs === 1 ? 'run' : 'runs'}`;
+
+function swap(got: Kept): void {
+  try {
+    bring(got);
+    location.reload();
+  } catch {
+    void here('This phone wouldn’t keep it. Nothing has changed.');
+  }
+}
+
+/** The first night again, as if nobody had ever gone. What was here is put by, as above. */
+function startingOver(): void {
+  phone.changed = () => undefined;
+  const old = before();
+  hud.show({
+    title: 'Start over?',
+    lines: tally(kept),
+    note: `The book, the wall and the nights start again from nothing. What is here now is put by, and this page can put it back.${
+      old && old.runs > 0 ? ` It takes the place of the ${runs(old)} put by before.` : ''
+    }`,
+    choices: [
+      { label: 'Start over', do: () => swap({ ...fresh(), muted: kept.muted }) },
       { label: 'Leave it as it is', quiet: true, do: () => void here() },
     ],
   });
@@ -701,12 +724,14 @@ function press(slot: SkillSlot): void {
   if (sim.peaceful && slot !== 'heal') return;
   learn('press');
   if (sim.press(slot)) {
+    if (slot === 'heal') learn('heal');
     queued = null;
     return;
   }
-  // A press a moment early is kept a moment, rather than thrown away.
+  // A press a moment early is kept a moment, rather than thrown away. One that was
+  // ready and had nobody to land on has been answered already.
   const { cooling, skill } = sim.skillState(slot);
-  if (sim.player.casting || cooling * skill.cooldownMs < 380)
+  if (sim.player.casting || (cooling > 0 && cooling * skill.cooldownMs < 380))
     queued = { slot, until: sim.now + 420 };
 }
 
@@ -737,15 +762,16 @@ window.addEventListener('keydown', (event) => {
 
 // --- Putting it down ------------------------------------------------------------
 
+function carried(art: HTMLElement, name: string, line: string): HTMLElement {
+  const node = el('div', 'carried');
+  const words = el('div');
+  words.append(el('b', '', name));
+  if (line) words.append(el('span', '', line));
+  node.append(art, words);
+  return node;
+}
+
 function carrying(hero: Hero): HTMLElement[] {
-  const row = (art: HTMLElement, name: string, line: string): HTMLElement => {
-    const node = el('div', 'carried');
-    const words = el('div');
-    words.append(el('b', '', name));
-    if (line) words.append(el('span', '', line));
-    node.append(art, words);
-    return node;
-  };
   const things: Find[] = [
     { kind: 'arms', ...hero.arms },
     { kind: 'suit', ...hero.suit },
@@ -753,8 +779,15 @@ function carrying(hero: Hero): HTMLElement[] {
       .filter((id): id is LessonId => id !== undefined)
       .map((id): Find => ({ kind: 'lesson', id, tier: 0 })),
   ];
-  return things.map((find) => row(findIcon(find), findName(find), findLine(find)));
+  return things.map((find) => carried(findIcon(find), findName(find), findLine(find)));
 }
+
+/** What is under the right thumb, and what each of them does. */
+const buttons = (of: Sim): HTMLElement[] =>
+  SLOTS.map((slot) => {
+    const { skill } = of.skillState(slot);
+    return carried(skillIcon(skill), skill.name, skill.line);
+  });
 
 function pause(): void {
   if (!sim || sim.over || busy || mode === 'inn' || hud.showing) return;
@@ -768,8 +801,20 @@ function pause(): void {
     choices: [
       { label: 'Go on', do: resume },
       {
+        label: 'The buttons',
+        quiet: true,
+        half: true,
+        do: () =>
+          hud.show({
+            title: KIT[sim!.hero.classId].name,
+            body: buttons(sim!),
+            choices: [{ label: 'Back', do: () => hud.show(card(false)) }],
+          }),
+      },
+      {
         label: kept.muted ? 'Sound is off' : 'Sound is on',
         quiet: true,
+        half: true,
         do: () => {
           kept.muted = !kept.muted;
           save(kept);
@@ -835,6 +880,8 @@ function lesson(now: Sim): string {
   }
   if (now.dangers.length > 0 && !known('step')) return 'Get off the red before it fills.';
   if (now.player.dodged > 0) learn('step');
+  if (!known('heal') && now.hero.heals > 0 && now.hero.hp < now.player.stats.maxHp * 0.55)
+    return `Tap ${now.skillState('heal').skill.tag} to heal. You have ${now.hero.heals}.`;
   if (now.foes.some((foe) => foe.awake)) {
     const { classId } = now.hero;
     if (KIT[classId].standToStrike && !known(`stand-${classId}`)) {
@@ -1158,8 +1205,13 @@ function step(ms: number): void {
   const at = sim;
   if (!at) return;
   if (queued && left > 0) {
-    if (queued.until < at.now) queued = null;
-    else if (at.press(queued.slot)) queued = null;
+    const { slot, until } = queued;
+    if (until < at.now) queued = null;
+    // Tried the once it can be, or it would say why not sixty times a second.
+    else if (!at.player.casting && at.skillState(slot).cooling === 0) {
+      queued = null;
+      if (at.press(slot) && slot === 'heal') learn('heal');
+    }
   }
   // Never more than a sixtieth at once, so a slow phone plays the same fight.
   for (; left > 0 && !busy; left -= 17) {
@@ -1184,7 +1236,11 @@ function step(ms: number): void {
   }
 }
 
-new ResizeObserver(() => view.resize()).observe(stage);
+new ResizeObserver(() => {
+  view.resize();
+  // Unfolded or turned round with it put down, there is no next frame to draw it again.
+  if (paused) view.render(0, scene());
+}).observe(stage);
 document.getElementById('wait')?.remove();
 if (kept.run) {
   run = kept.run;

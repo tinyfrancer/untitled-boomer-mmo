@@ -934,7 +934,7 @@ export class Sim {
     this.events.push({ kind: 'heal', at: { x: p.x, y: p.y }, amount: Math.round(healed) });
   }
 
-  private hurt(power: number, heavy: boolean, name: string): void {
+  private hurt(power: number, heavy: boolean, name: string, by?: Foe): void {
     const p = this.player;
     if (this.over) return;
     if (p.safeMs > 0) return;
@@ -978,7 +978,7 @@ export class Sim {
       this.events.push({ kind: 'burst', at: { x: p.x, y: p.y }, r: 150, cold: true });
       return;
     }
-    this.killer = name;
+    this.killer = by ? (name ? `${by.row.name}: ${name}` : by.row.name) : name;
     this.events.push({ kind: 'death', foe: null, at: { x: p.x, y: p.y } });
     this.end(false);
   }
@@ -1674,6 +1674,8 @@ export class Sim {
       slows?: number;
       /** In a line through where you were, this far apart, and not after you. */
       row?: number;
+      /** How long somebody big stands there with nothing left to throw, after the last. */
+      open?: number;
     },
   ): void {
     this.shout(foe, name);
@@ -1700,7 +1702,10 @@ export class Sim {
           thrown: { from, look: move.look },
           // Whoever threw it stands and watches it come down, unless they are somebody.
           then: (struck) => {
-            if (i === move.count - 1 && foe.state === 'windup') this.spent(foe, 450, struck);
+            if (i < move.count - 1) return;
+            if (foe.state === 'windup') this.spent(foe, 450, struck);
+            else if (move.open && foe.alive && foe.state === 'chase')
+              this.spent(foe, move.open, struck);
           },
         });
       };
@@ -1807,7 +1812,7 @@ export class Sim {
       this.events.push({ kind: 'land', shape, struck, keg: danger.keg ?? false });
       if (struck) {
         const safe = p.safeMs > 0;
-        this.hurt(danger.power, !danger.light, danger.name || danger.by.row.name);
+        this.hurt(danger.power, !danger.light, danger.name, danger.by);
         if (!safe) {
           p.caught += 1;
           if (danger.slows) p.slowMs = Math.max(p.slowMs, danger.slows);

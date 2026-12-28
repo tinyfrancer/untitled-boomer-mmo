@@ -2259,7 +2259,7 @@ export class InkView {
             },
           ]
         : layout.exits;
-    const taken: { x: number; y: number; wide: number }[] = [];
+    const taken: { x: number; y: number; wide: number; tall: number }[] = [];
     for (const { at, index } of posts) {
       const way = scene.ways[index] ?? scene.ways[0];
       if (!way || !sim || sim.over || (sim.boss && !sim.cleared)) continue;
@@ -2280,14 +2280,14 @@ export class InkView {
       );
       let y = Math.max(76 * q, cy + 12 * q);
       // Two that would lie across each other go one under the other.
-      if (
-        taken.some(
-          (other) =>
-            Math.abs(other.x - x) < (other.wide + wide) / 2 + 4 * q && Math.abs(other.y - y) < tall,
-        )
-      )
-        y += tall + 7 * q;
-      taken.push({ x, y, wide });
+      const over = taken.find(
+        (other) =>
+          Math.abs(other.x - x) < (other.wide + wide) / 2 + 4 * q &&
+          y < other.y + other.tall + 7 * q &&
+          other.y < y + tall + 7 * q,
+      );
+      if (over) y = over.y + over.tall + 7 * q;
+      taken.push({ x, y, wide, tall });
       ctx.globalAlpha = sim.quiet ? 1 : 0.5;
       // A board, sawn a little crooked.
       const l = x - wide / 2;

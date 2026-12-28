@@ -712,6 +712,13 @@ body:has(.spoken.up) .hint {
 .go.quiet:active {
   background: var(--warm);
 }
+.go.half {
+  display: inline-block;
+  width: calc(50% - 4px);
+}
+.go.half + .go.half {
+  margin-left: 8px;
+}
 .card button:focus-visible {
   outline-color: #1b4477;
 }
@@ -1005,13 +1012,17 @@ body:has(.spoken.up) .hint {
   animation-delay: 0.1s;
 }
 
-/* A phone on its side has less height than the cards want. */
-@media (max-height: 460px) {
+/* On its side there is a gap between the thumbs, and the middle is where the fight is. */
+@media (min-aspect-ratio: 5/4) {
   .low {
     bottom: calc(14px + var(--b));
     left: 26%;
     right: 32%;
   }
+}
+
+/* A phone on its side has less height than the cards want. */
+@media (max-height: 460px) {
   .found {
     top: calc(8px + var(--t));
     left: 28%;
@@ -1052,14 +1063,20 @@ body:has(.spoken.up) .hint {
     vertical-align: top;
     font-size: 18px;
   }
-  .go + .go {
-    margin-left: 8px;
-  }
-  .go + .go + .go {
+  .card .go + .go:nth-last-child(even) {
     margin-left: 0;
   }
-  .go:only-of-type,
-  .go + .go + .go {
+  .card .go + .go:nth-last-child(odd) {
+    margin-left: 8px;
+  }
+  .carried {
+    display: inline-flex;
+    width: calc(50% - 8px);
+    margin: 0 8px 6px 0;
+    vertical-align: top;
+  }
+  /* In twos from the bottom, so with an odd number it is the first that is wide. */
+  .go:not(.go + .go):nth-last-child(odd) {
     width: 100%;
   }
   .foot {

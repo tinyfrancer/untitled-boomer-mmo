@@ -55,6 +55,8 @@ export interface Skill {
   name: string;
   /** The word on its button. */
   tag: string;
+  /** What it does, in a line. */
+  line: string;
   cooldownMs: number;
   castMs: number;
   /** How far off the nearest foe may be. */
@@ -93,6 +95,7 @@ export const KIT: Record<ClassId, Kit> = {
         icon: 'power-slash',
         name: 'Power Slash',
         tag: 'Slash',
+        line: 'Carries you to the nearest, with one hard blow.',
         cooldownMs: 3600,
         castMs: 0,
         range: 190,
@@ -104,6 +107,7 @@ export const KIT: Record<ClassId, Kit> = {
         icon: 'crushing-blow',
         name: 'Crushing Blow',
         tag: 'Crush',
+        line: 'Slower and much harder. Hits whoever stands close by them too.',
         cooldownMs: 10000,
         castMs: 320,
         range: 150,
@@ -115,6 +119,7 @@ export const KIT: Record<ClassId, Kit> = {
         icon: 'battle-fury',
         name: 'Battle Fury',
         tag: 'Fury',
+        line: 'You swing much faster for a few seconds.',
         cooldownMs: 17000,
         castMs: 0,
         range: 0,
@@ -125,6 +130,7 @@ export const KIT: Record<ClassId, Kit> = {
         icon: 'second-wind',
         name: 'Second Wind',
         tag: 'Wind',
+        line: 'Heals nearly half of you. The number is how many are left.',
         cooldownMs: 1500,
         castMs: 0,
         range: 0,
@@ -147,6 +153,7 @@ export const KIT: Record<ClassId, Kit> = {
         icon: 'fireball',
         name: 'Fireball',
         tag: 'Fire',
+        line: 'One hard hit, and it burns whoever stands close by them too.',
         cooldownMs: 3300,
         castMs: 550,
         range: 330,
@@ -157,6 +164,7 @@ export const KIT: Record<ClassId, Kit> = {
         icon: 'firestorm',
         name: 'Firestorm',
         tag: 'Storm',
+        line: 'Slow to cast, and the biggest you have. Best on a crowd.',
         cooldownMs: 11000,
         castMs: 1000,
         range: 330,
@@ -167,6 +175,7 @@ export const KIT: Record<ClassId, Kit> = {
         icon: 'mana-shield',
         name: 'Mana Shield',
         tag: 'Shield',
+        line: 'Soaks up the next 30 that would hurt you.',
         cooldownMs: 14000,
         castMs: 0,
         range: 0,
@@ -177,6 +186,7 @@ export const KIT: Record<ClassId, Kit> = {
         icon: 'mend',
         name: 'Mend',
         tag: 'Mend',
+        line: 'Heals nearly half of you. The number is how many are left.',
         cooldownMs: 1500,
         castMs: 450,
         range: 0,
@@ -199,6 +209,7 @@ export const KIT: Record<ClassId, Kit> = {
         icon: 'aimed-shot',
         name: 'Aimed Shot',
         tag: 'Aim',
+        line: 'One slow, hard shot at the nearest.',
         cooldownMs: 3600,
         castMs: 500,
         range: 345,
@@ -209,6 +220,7 @@ export const KIT: Record<ClassId, Kit> = {
         icon: 'piercing-shot',
         name: 'Piercing Shot',
         tag: 'Pierce',
+        line: 'Goes through everyone in a line. Best on a crowd.',
         cooldownMs: 9500,
         castMs: 0,
         range: 345,
@@ -219,6 +231,7 @@ export const KIT: Record<ClassId, Kit> = {
         icon: 'rapid-fire',
         name: 'Rapid Fire',
         tag: 'Rapid',
+        line: 'You shoot much faster for a few seconds.',
         cooldownMs: 17000,
         castMs: 0,
         range: 0,
@@ -229,6 +242,7 @@ export const KIT: Record<ClassId, Kit> = {
         icon: 'field-dressing',
         name: 'Field Dressing',
         tag: 'Bind',
+        line: 'Heals nearly half of you. The number is how many are left.',
         cooldownMs: 1500,
         castMs: 450,
         range: 0,
@@ -256,7 +270,7 @@ const lesson = (
   classId,
   slot,
   line,
-  skill: { ...KIT[classId].skills[slot], ...change },
+  skill: { ...KIT[classId].skills[slot], line, ...change },
 });
 
 export const LESSONS = {

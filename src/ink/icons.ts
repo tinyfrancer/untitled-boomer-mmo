@@ -5,6 +5,8 @@ import { ART, printUrl } from './art';
 
 /** The small prints the page itself uses: what is on a button, what a sign promises, and a find on a card. */
 const O = 'stroke="#0b0d1c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+/** The same line, half as heavy, for what is small. Its own, since a tag may not say its width twice. */
+const THIN = O.replace('"3"', '"2"');
 const P = '#fff3cf';
 export const SKILLS: Record<Skill['icon'], string> = {
   'power-slash': `<path d="M44 4L41 15 21 33l-6-6L33 7z" fill="#fff6e0" ${O}/><path d="M40 8L20 28" stroke="#a9b7bd" stroke-width="3"/><path d="M10 22l16 16-4 3L7 26z" fill="#f0b13a" ${O}/><path d="M13 32l3 3-8 9-4-4z" fill="#84492f" ${O}/>`,
@@ -13,12 +15,12 @@ export const SKILLS: Record<Skill['icon'], string> = {
   'second-wind': `<path d="M24 43C10 33 5 25 6 17 7 9 18 6 24 15 30 6 41 9 42 17c1 8-4 16-18 26z" fill="${P}" ${O}/><path d="M12 20c1-4 4-6 7-4M20 35l8 0M17 30l14 0" stroke="#5a8f5f" stroke-width="3" stroke-linecap="round"/>`,
   fireball: `<path d="M44 4C36 6 27 9 21 14 10 16 4 24 5 32c1 7 7 12 14 12 9 0 15-6 15-15 5-7 8-16 10-25z" fill="#ffb03a" ${O}/><path d="M36 11c-6 2-11 5-15 9 4-1 7-1 9 1 2-3 4-6 6-10z" fill="#ff6a3c"/><circle cx="19" cy="30" r="8.5" fill="${P}"/><path d="M14 28c1-3 3-4 5-4" stroke="#b9732a" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
   firestorm: `<path d="M12 4c5 7 8 11 7 16-1 4-4 6-8 6s-7-3-7-7c0-5 5-8 8-15z" fill="#ffb03a" ${O}/><path d="M36 3c5 8 8 12 7 17-1 4-4 6-8 6s-7-3-7-7c0-5 5-9 8-16z" fill="#ff8a2e" ${O}/><path d="M24 15c7 10 11 15 9 22-1 5-5 8-10 8s-9-4-9-9c0-7 6-11 10-21z" fill="${P}" ${O}/><path d="M23 41c-3 0-5-2-5-5" stroke="#b9732a" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
-  'mana-shield': `<path d="M24 3c6 4 12 6 18 6 1 17-5 29-18 36C11 38 5 26 6 9c6 0 12-2 18-6z" fill="#a8e8f5" ${O}/><path d="M24 9c-4 3-8 4-12 5 0 11 4 19 12 25z" fill="${P}"/><path d="M24 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#2f6f9f" ${O} stroke-width="2"/>`,
+  'mana-shield': `<path d="M24 3c6 4 12 6 18 6 1 17-5 29-18 36C11 38 5 26 6 9c6 0 12-2 18-6z" fill="#a8e8f5" ${O}/><path d="M24 9c-4 3-8 4-12 5 0 11 4 19 12 25z" fill="${P}"/><path d="M24 14l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#2f6f9f" ${THIN}/>`,
   mend: `<path d="M23 45C23 32 24 22 30 12" stroke="#0b0d1c" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M23 45C23 32 24 22 30 12" stroke="#b9e08a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M30 14c-2-7 2-11 9-12 1 7-2 12-9 12zM26 24c5-5 10-5 15-1-4 5-10 6-15 1zM24 28C18 27 11 23 8 15c8-1 14 4 16 13zM23 40c-6 1-11-2-14-8 7-1 12 2 14 8z" fill="${P}" ${O}/>`,
   'aimed-shot': `<path d="M10 4c17 2 32 16 34 34" fill="none" stroke="#0b0d1c" stroke-width="9" stroke-linecap="round"/><path d="M10 4c17 2 32 16 34 34" fill="none" stroke="#d99a4e" stroke-width="4" stroke-linecap="round"/><path d="M10 4L14 34 44 38" fill="none" stroke="#0b0d1c" stroke-width="2.5"/><path d="M5 43L34 14" stroke="#0b0d1c" stroke-width="7"/><path d="M5 43L34 14" stroke="${P}" stroke-width="3"/><path d="M41 7l-3 13-10-10z" fill="#fff6e0" ${O}/>`,
-  'piercing-shot': `<ellipse cx="25" cy="24" rx="9" ry="18" fill="#c94a3a" ${O}/><ellipse cx="25" cy="24" rx="4" ry="9" fill="${P}" ${O} stroke-width="2"/><path d="M3 34L36 17" stroke="#0b0d1c" stroke-width="8"/><path d="M3 34L36 17" stroke="${P}" stroke-width="3.5"/><path d="M46 12l-8 11-6-11z" fill="#fff6e0" ${O}/>`,
+  'piercing-shot': `<ellipse cx="25" cy="24" rx="9" ry="18" fill="#c94a3a" ${O}/><ellipse cx="25" cy="24" rx="4" ry="9" fill="${P}" ${THIN}/><path d="M3 34L36 17" stroke="#0b0d1c" stroke-width="8"/><path d="M3 34L36 17" stroke="${P}" stroke-width="3.5"/><path d="M46 12l-8 11-6-11z" fill="#fff6e0" ${O}/>`,
   'rapid-fire': `<g ${O}><path d="M4 14h26" stroke-width="8"/><path d="M4 24h30M4 34h26" stroke-width="8"/></g><path d="M4 14h26M4 24h30M4 34h26" stroke="${P}" stroke-width="3.5"/><path d="M28 7l15 7-15 7zM32 17l14 7-14 7zM28 27l15 7-15 7z" fill="#fff6e0" ${O}/>`,
-  'field-dressing': `<path d="M8 17c0-5 6-8 14-8s14 3 14 8v15c0 5-6 8-14 8S8 37 8 32z" fill="${P}" ${O}/><ellipse cx="22" cy="17" rx="14" ry="8" fill="#fffdf0" ${O}/><ellipse cx="22" cy="17" rx="5" ry="3" fill="#8f6a4a" ${O} stroke-width="2"/><path d="M36 28c5 1 8 5 9 12l-9-1z" fill="${P}" ${O}/><path d="M17 30h10M22 25v10" stroke="#c0282f" stroke-width="4"/>`,
+  'field-dressing': `<path d="M8 17c0-5 6-8 14-8s14 3 14 8v15c0 5-6 8-14 8S8 37 8 32z" fill="${P}" ${O}/><ellipse cx="22" cy="17" rx="14" ry="8" fill="#fffdf0" ${O}/><ellipse cx="22" cy="17" rx="5" ry="3" fill="#8f6a4a" ${THIN}/><path d="M36 28c5 1 8 5 9 12l-9-1z" fill="${P}" ${O}/><path d="M17 30h10M22 25v10" stroke="#c0282f" stroke-width="4"/>`,
 };
 export const MARK: Record<string, string> = {
   arms: `<path d="M6 5l5 1 26 27-5 5L6 11zM42 5l-5 1L11 33l5 5L42 11z" fill="#dfe6ea" ${O}/><path d="M30 37l8-8 3 3-3 3 5 6-3 3-6-5-3 3zM18 37l-8-8-3 3 3 3-5 6 3 3 6-5 3 3z" fill="#d99a4e" ${O}/>`,
@@ -62,6 +64,15 @@ export function findKey(find: Find): string {
   if (find.kind === 'arms' || find.kind === 'suit') return find.id;
   if (find.kind === 'mend') return 'mark:meal';
   return `skill:${LESSONS[find.id].skill.icon}`;
+}
+
+/** A button's picture, as a page can hang it. */
+export function skillIcon(skill: Skill, size = 44): HTMLElement {
+  const node = document.createElement('span');
+  node.className = 'art lesson';
+  node.style.width = node.style.height = `${size}px`;
+  node.innerHTML = svg(SKILLS[skill.icon]);
+  return node;
 }
 
 /** A find's picture as a page can hang it, in a square of `size`. */

@@ -113,6 +113,8 @@ removes them.**
 **The Home Screen can't see what the browser kept**, nor the browser what it did: on an iPhone each
 has a storage of its own. "This phone" at the inn copies what is kept as a line of text and reads one
 back (`carry`, `read`). What it replaces is put by under a key of its own, and can be put back.
+"Start over" on the same card is that with an empty one: it has to be there, since the Home Screen
+and the browser each go on for good otherwise. An empty one is never put by over something better.
 
 ## Numbers
 

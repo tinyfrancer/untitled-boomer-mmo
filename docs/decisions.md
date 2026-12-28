@@ -4084,3 +4084,22 @@ Version 2's plan (`docs/archive/v2/`) stops here with its later phases unbuilt.
   fight, which lets the first signpost be looked at for nothing.
 - **It pays nothing of its own, and a missed day is only an empty square.** No streak is counted.
   **Rejected:** a prize for coming back every day, which is a chore and not a road.
+
+## 157. Played from nothing, and what was in the way
+
+**2026-12-28 · the user, before starting both games again from nothing: "Play both games and find weak points"**
+
+- **There is a way to start over, and it can be undone.** There was none, short of clearing the
+  browser. **Rejected:** asking for a word to be typed first. What was here is put by, so there is
+  nothing to be frightened of.
+- **Somebody big is open once the last of what they threw is down.** The Big One was the only one of the big
+  ones who never was, and the one place where a decent wizard died a third of the time against a
+  tenth or less anywhere else. The coals are as many, as quick and as hard as they were.
+  **Rejected:** three coals instead of four, which is gentler but does nothing by itself.
+- **A press that was ready and had nobody to land on is answered once.** It was kept, and said "Nobody
+  near" sixty times a second.
+- **The heal is taught, the first time it is wanted.** It was the one button nothing pointed at.
+- **What each button does is a tap away, on the pause card.** **Rejected:** a line on every button, for
+  which there is no room, and a first fight that stops to explain itself.
+- **The end card names who, and not only with what.**
+- **On its side the talk sits between the thumbs.** It lay across the fight.
