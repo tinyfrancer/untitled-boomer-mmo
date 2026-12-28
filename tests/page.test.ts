@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { SKILLS, TWIST_MARKS } from '../src/ink/icons';
 import { Stick } from '../src/page/input';
 import {
   KEY,
@@ -203,6 +204,22 @@ describe('taking it to another place', () => {
     expect(load()).toEqual(mine);
     expect(before()).toEqual(played());
   });
+
+  it('starts over with what was here put by, and never puts an empty one over that', () => {
+    save(played());
+    bring(fresh());
+    expect(load()).toEqual(fresh());
+    expect(before()).toEqual(played());
+    // Nobody has gone since, so there is nothing here worth having back.
+    const other = { ...fresh(), runs: 7 };
+    bring(other);
+    expect(load()).toEqual(other);
+    expect(before()).toEqual(played());
+    bring(fresh());
+    bring(before()!);
+    expect(load()).toEqual(other);
+    expect(before()).toBeNull();
+  });
 });
 
 describe('a touch', () => {
@@ -220,5 +237,17 @@ describe('a touch', () => {
       });
     expect(['.small', '.stop', '.card p'].filter(stopped)).toEqual([]);
     expect(['.pad', 'canvas'].filter(stopped)).toEqual(['.pad', 'canvas']);
+  });
+});
+
+describe('the small prints a button and a lesson are drawn with', () => {
+  // On a page a tag may say a thing twice and be forgiven. As a picture for the
+  // canvas it may not, and the lesson lies on the ground as a plain disc.
+  it('say each thing once', () => {
+    for (const [name, inner] of Object.entries({ ...SKILLS, ...TWIST_MARKS }))
+      for (const tag of inner.match(/<[a-z][^>]*>/g) ?? []) {
+        const said = [...tag.matchAll(/([a-z-]+)="/g)].map((one) => one[1]);
+        expect(new Set(said).size, `${name}: ${tag}`).toBe(said.length);
+      }
   });
 });

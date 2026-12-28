@@ -140,9 +140,15 @@ function alike(found: object): boolean {
   );
 }
 
-/** Puts something brought over in the place of what is here, which is put by. */
+/**
+ * Puts something brought over in the place of what is here, which is put by. An
+ * empty one isn't: it would push out something put by that is worth having back.
+ */
 export function bring(brought: Kept): void {
-  localStorage.setItem(BEFORE, localStorage.getItem(KEY) ?? JSON.stringify(fresh()));
+  const here = load();
+  const old = before();
+  if (here.runs > 0 || !old) localStorage.setItem(BEFORE, JSON.stringify(here));
+  else if (JSON.stringify(old) === JSON.stringify(brought)) localStorage.removeItem(BEFORE);
   localStorage.setItem(KEY, JSON.stringify(brought));
 }
 

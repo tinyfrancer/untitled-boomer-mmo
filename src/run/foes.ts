@@ -321,6 +321,7 @@ function bigGoblin(sim: Sim, foe: Foe, gap: number): boolean {
       apart: 300,
       spread: 0,
       look: 'coals',
+      open: 1100,
     });
   }
   return again(sim, foe, 2700, 800);

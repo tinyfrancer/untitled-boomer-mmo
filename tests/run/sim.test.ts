@@ -43,7 +43,26 @@ describe('the red on the ground', () => {
     sim.ring(foe, 'Spin', { r: 200, ms: 400, power: 20, open: 500 });
     pass(sim, 500);
     expect(sim.over).toBe('fell');
-    expect(sim.killer).toBe('Spin');
+    expect(sim.killer).toBe(`${foe.row.name}: Spin`);
+  });
+
+  it('leaves somebody big standing open once the last of what they threw is down', () => {
+    const sim = place('mill-1', { lots: [['big-goblin']] });
+    const foe = face(sim, 300);
+    sim.lob(foe, 'Hot Coals', {
+      r: 80,
+      ms: 400,
+      power: 1,
+      count: 2,
+      apart: 300,
+      spread: 0,
+      look: 'coals',
+      open: 1100,
+    });
+    pass(sim, 500);
+    expect(foe.state).not.toBe('open');
+    pass(sim, 300);
+    expect(foe.state).toBe('open');
   });
 
   it('misses whoever stepped off it, and leaves them open', () => {

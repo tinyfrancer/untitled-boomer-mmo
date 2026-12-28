@@ -223,6 +223,78 @@ check(
   'and there is no second go at it, only Back',
 );
 
+// --- Put down on a phone that opens and turns -------------------------------------
+/** A folding phone in the hand: shut, open, open on its side, shut on its side. */
+const SIZES = /** @type {const} */ ([
+  [382, 580],
+  [669, 867],
+  [951, 585],
+  [594, 368],
+]);
+/** How much of a card has to be scrolled to. */
+const over = () =>
+  page.evaluate(() => {
+    const card = document.querySelector('.card.up');
+    return card ? card.scrollHeight - card.clientHeight : -1;
+  });
+/** Whether there is any picture there at all behind the card. */
+const drawn = () =>
+  soon(() => {
+    const canvas = document.querySelector('canvas');
+    const seen = canvas
+      ?.getContext('2d')
+      ?.getImageData(canvas.width >> 1, 0, 1, canvas.height).data;
+    return seen !== undefined && seen.some((value, i) => i % 4 !== 3 && value > 0);
+  });
+await page.locator('.card.up button', { hasText: 'Back' }).tap();
+await page.evaluate(() =>
+  window.boomer.at('wizard', { step: 5, region: 'mill', place: 'mill-1' }, (hero) => {
+    hero.lessons = { main: 'three-fires', power: 'burning-ground', buff: 'quicken' };
+  }),
+);
+await settled();
+await pass(300);
+await page.locator('.stop').tap();
+for (const [width, height] of SIZES) {
+  await page.setViewportSize({ width, height });
+  const name = `${width} by ${height}`;
+  check(await drawn(), `${name}: put down, there is still a picture behind the card`);
+  check((await over()) === 0, `${name}: all of the card is there`);
+  await page.screenshot({ path: `${OUT}/paused-${width}.png` });
+  await page.locator('.go', { hasText: 'The buttons' }).tap();
+  check((await over()) === 0, `${name}: and all four buttons`);
+  await page.screenshot({ path: `${OUT}/buttons-${width}.png` });
+  await page.locator('.go', { hasText: 'Back' }).tap();
+}
+
+// --- Starting over, and thinking better of it ---------------------------------------
+await page.setViewportSize({ width: 382, height: 580 });
+await page.evaluate(() => window.boomer.inn());
+await settled();
+const phoneCard = async () => {
+  await page.locator('.foot button').last().tap();
+  await page.waitForSelector('.card.up');
+};
+const runs = () => page.evaluate(() => window.boomer.kept.runs);
+const had = await runs();
+await phoneCard();
+await page.locator('.go', { hasText: 'Start over' }).tap();
+await page.screenshot({ path: `${OUT}/over.png` });
+await page.locator('.go', { hasText: 'Start over' }).tap();
+await page.waitForLoadState();
+await settled();
+check(
+  await soon(() => window.boomer.kept.runs === 0 && window.boomer.kept.wall.length === 0),
+  'starting over starts from nothing',
+);
+await page.waitForSelector('.foot p');
+await phoneCard();
+await page.locator('.go', { hasText: 'Put back what was here' }).tap();
+await page.locator('.go', { hasText: 'Use it' }).tap();
+await page.waitForLoadState();
+await settled();
+check(had > 0 && (await soon((had) => window.boomer.kept.runs === had, had)), 'and can be undone');
+
 await browser.close();
 if (wrong.length > 0) {
   console.error(`\n${wrong.length} wrong`);

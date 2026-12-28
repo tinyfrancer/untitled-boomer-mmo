@@ -1,4 +1,4 @@
-import { SKILLS, findIcon, svg } from '../ink/icons';
+import { SKILLS, findIcon, skillIcon, svg } from '../ink/icons';
 import { findChange, findLine, findName, type Find } from '../run/gear';
 import { SLOTS, type SkillSlot } from '../run/kit';
 import { BARROW_STEP, CELLAR_STEP, REST_STEP, STEPS } from '../run/road';
@@ -15,11 +15,13 @@ export function el(tag: string, className = '', text = ''): HTMLElement {
   return node;
 }
 
-export { findIcon };
+export { findIcon, skillIcon };
 
 export interface Choice {
   label: string;
   quiet?: boolean;
+  /** Shares its line with the next one, or the one before. */
+  half?: boolean;
   do: () => void;
 }
 export interface Card {
@@ -264,7 +266,8 @@ export class Hud {
     rows.push(...(card.body ?? []));
     if (card.note) rows.push(el('p', '', card.note));
     for (const choice of card.choices) {
-      const button = el('button', choice.quiet ? 'go quiet' : 'go', choice.label);
+      const kind = `go${choice.quiet ? ' quiet' : ''}${choice.half ? ' half' : ''}`;
+      const button = el('button', kind, choice.label);
       button.setAttribute('type', 'button');
       button.addEventListener('click', choice.do);
       rows.push(button);
